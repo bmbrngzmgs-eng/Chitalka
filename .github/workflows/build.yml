@@ -5,7 +5,8 @@ on:
   workflow_dispatch:
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Собрать приложение (без подписи — подпишет Sideloadly)
