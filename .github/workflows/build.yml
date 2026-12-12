@@ -1,0 +1,29 @@
+name: Собрать IPA для Sideloadly
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Собрать приложение (без подписи — подпишет Sideloadly)
+        run: |
+          cd ios/App
+          xcodebuild -version
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+      - name: Упаковать в IPA
+        run: |
+          mkdir -p Payload
+          cp -R ios/App/build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry Chitalka.ipa Payload
+          ls -la Chitalka.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Chitalka-ipa
+          path: Chitalka.ipa

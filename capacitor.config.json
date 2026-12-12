@@ -1,0 +1,11 @@
+{
+  "appId": "app.chitalka.polka",
+  "appName": "Читалка",
+  "webDir": "www",
+  "backgroundColor": "#171A26",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#171A26",
+    "scrollEnabled": false
+  }
+}
