@@ -25,8 +25,8 @@
     }
   }
   // узор на обложке: тон в тон, у каждой книги свой
-  const ARTS = 19;
-  const ARTN = ['Солнце', 'Волны', 'Хребты', 'Орбиты', 'Арки', 'Точки', 'Луна', 'Звёзды', 'Ветка', 'Окна', 'Полосы', 'Горы', 'Розетка', 'Спираль', 'Зигзаг', 'Облака', 'Птицы', 'Созвездие', 'Ромбы'];
+  const ARTS = 30;
+  const ARTN = ['Солнце', 'Волны', 'Хребты', 'Орбиты', 'Арки', 'Точки', 'Луна', 'Звёзды', 'Ветка', 'Окна', 'Полосы', 'Горы', 'Розетка', 'Спираль', 'Зигзаг', 'Облака', 'Птицы', 'Созвездие', 'Ромбы', 'Соты', 'Чешуя', 'Ёлки', 'Дождь', 'Снежинки', 'Листопад', 'Паркет', 'Веер', 'Кольца', 'Клетка', 'Луг'];
   // у старых книг без выбранного узора он остаётся прежним (из первых семи)
   const artOf = (b) => b.art != null ? b.art % ARTS : hash(b.id + 'art') % 7;
   function artSVG(b) {
@@ -74,6 +74,42 @@
     } else if (k === 17) { // созвездие
       const pts = [[20, 24], [36, 32], [52, 22], [66, 36], [58, 54], [78, 62], [42, 64], [28, 80], [72, 82]];
       g = `<path d="M${pts.slice(0, 6).map((p) => p.join(' ')).join('L')}M58 54L42 64L28 80M78 62L72 82" fill="none" stroke="${L}" stroke-width="1"/>` + pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 1.8 : 2.8}" fill="${i % 2 ? D : L}"/>`).join('');
+    } else if (k === 19) { // соты
+      const r = 8, w = r * Math.sqrt(3);
+      for (let j = 0; j < 9; j++) for (let i = 0; i < 8; i++) {
+        const cx = i * w + (j % 2 ? w / 2 : 0) - 4, cy = j * r * 1.5 - 2;
+        const pts = Array.from({ length: 6 }, (_, t) => { const a = Math.PI / 6 + t * Math.PI / 3; return f1(cx + (r - 1.3) * Math.cos(a)) + ' ' + f1(cy + (r - 1.3) * Math.sin(a)); }).join('L');
+        g += `<path d="M${pts}Z" fill="${(i * 7 + j * 3) % 5 === 0 ? L : 'none'}" stroke="${D}" stroke-width="1.1"/>`;
+      }
+    } else if (k === 20) { // чешуя
+      for (let j = 0; j < 12; j++) for (let i = -1; i < 9; i++) { const x = i * 14 + (j % 2 ? 7 : 0), y = j * 8; g += `<path d="M${x - 7} ${y}a7 7 0 0 0 14 0" fill="${j % 4 === 1 ? L : 'none'}" stroke="${D}" stroke-width="1.2"/>`; }
+    } else if (k === 21) { // ёлки
+      g = [[18, 42, 1, D], [44, 30, 1.35, L], [72, 46, 1, D], [30, 74, 1.1, L], [60, 80, 1.45, D], [88, 72, 0.8, L], [6, 80, 0.8, D]].map(([x, y, s2, c]) => `<path transform="translate(${x} ${y}) scale(${s2})" d="M0 -15L7 -5H3.5L9 4H-9L-3.5 -5H-7ZM-1.4 4h2.8v4h-2.8z" fill="${c}"/>`).join('') + [[30, 14], [62, 12], [84, 26], [12, 22], [52, 56], [80, 60], [20, 58]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" fill="${L}"/>`).join('');
+    } else if (k === 22) { // дождь
+      g = `<path transform="translate(26 22) scale(1.9)" d="M0 0a6 6 0 0 1 5-9a8 8 0 0 1 15-1a6 6 0 0 1 4 10z" fill="${L}"/>`;
+      for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const x = i * 13 + (j % 2 ? 6 : 0) + (i * 5 + j * 3) % 4, y = 28 + j * 10 + (i * 3 + j) % 5; g += `<path d="M${x} ${y}l-2.6 6.5" stroke="${(i + j) % 3 ? D : L}" stroke-width="1.5" stroke-linecap="round"/>`; }
+    } else if (k === 23) { // снежинки
+      const flake = (x, y, r, c) => Array.from({ length: 6 }, (_, t) => {
+        const a = t * Math.PI / 3, ex = x + r * Math.cos(a), ey = y + r * Math.sin(a), bx = x + r * 0.58 * Math.cos(a), by = y + r * 0.58 * Math.sin(a);
+        const b1 = a + 0.75, b2 = a - 0.75, bl = r * 0.32;
+        return `<path d="M${x} ${y}L${f1(ex)} ${f1(ey)}M${f1(bx)} ${f1(by)}L${f1(bx + bl * Math.cos(b1))} ${f1(by + bl * Math.sin(b1))}M${f1(bx)} ${f1(by)}L${f1(bx + bl * Math.cos(b2))} ${f1(by + bl * Math.sin(b2))}" stroke="${c}" stroke-width="1.4" stroke-linecap="round" fill="none"/>`;
+      }).join('');
+      g = [[28, 26, 12, L], [72, 18, 7, D], [62, 56, 14, L], [20, 66, 7, D], [86, 82, 6, L], [42, 88, 5, D], [88, 44, 4, D]].map((f) => flake(...f)).join('');
+    } else if (k === 24) { // листопад
+      g = [[20, 18, 30, L, 1.2], [56, 14, -40, D, 1], [82, 30, 70, L, 0.9], [34, 44, -15, D, 1.3], [70, 58, 25, L, 1.4], [16, 70, 60, D, 1], [50, 80, -60, L, 0.9], [86, 84, 10, D, 0.8]].map(([x, y, a, c, s2]) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s2})"><path d="M0 -8C6 -3.5 6 3.5 0 8C-6 3.5 -6 -3.5 0 -8Z" fill="${c}"/><path d="M0 -6V11" stroke="${c === L ? D : L}" stroke-width=".9" stroke-linecap="round"/></g>`).join('');
+    } else if (k === 25) { // паркет-ёлочка
+      for (let p = 0; p < 7; p++) for (let j = -1; j < 11; j++) { const x = p * 16 - 4, y = j * 10; g += `<path d="M${x} ${y}L${x + 8} ${y + 8}L${x + 8} ${y + 14}L${x} ${y + 6}Z" fill="${D}"/><path d="M${x + 8} ${y + 8}L${x + 16} ${y}L${x + 16} ${y + 6}L${x + 8} ${y + 14}Z" fill="${L}"/>`; }
+    } else if (k === 26) { // веер
+      const cx = 50, cy = 78;
+      for (let t = 0; t < 9; t++) { const a1 = Math.PI * (1 + t / 9), a2 = Math.PI * (1 + (t + 1) / 9); g += `<path d="M${cx} ${cy}L${f1(cx + 44 * Math.cos(a1))} ${f1(cy + 44 * Math.sin(a1))}A44 44 0 0 1 ${f1(cx + 44 * Math.cos(a2))} ${f1(cy + 44 * Math.sin(a2))}Z" fill="${t % 2 ? L : D}"/>`; }
+      g += `<path d="M${cx - 22} ${cy}A22 22 0 0 1 ${cx + 22} ${cy}" fill="none" stroke="${L}" stroke-width="1.4"/><circle cx="${cx}" cy="${cy}" r="3.2" fill="${D}"/>`;
+    } else if (k === 27) { // кольца
+      for (let j = 0; j < 7; j++) for (let i = 0; i < 7; i++) g += `<circle cx="${i * 18 + (j % 2 ? 9 : 0) - 4}" cy="${j * 15 + 2}" r="10.5" fill="none" stroke="${(i + j) % 2 ? L : D}" stroke-width="1.3"/>`;
+    } else if (k === 28) { // клетка
+      for (const x of [12, 44, 76]) g += `<rect x="${x}" y="-5" width="11" height="110" fill="${D}"/><rect x="-5" y="${x}" width="110" height="11" fill="${D}"/>`;
+      for (const x of [31, 63, 95]) g += `<path d="M${x} -5V105M-5 ${x}H105" stroke="${L}" stroke-width="1.6"/>`;
+    } else if (k === 29) { // луг
+      g = [[22, 24, 1, L], [62, 16, 0.7, D], [80, 46, 1.1, L], [38, 52, 0.8, D], [14, 78, 0.9, D], [54, 80, 1.25, L], [88, 86, 0.6, D]].map(([x, y, s2, c]) => `<g transform="translate(${x} ${y}) scale(${s2})">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-5.5" rx="3.2" ry="5" transform="rotate(${a})" fill="${c}"/>`).join('')}<circle r="2.4" fill="${c === L ? D : L}"/></g>`).join('');
     } else { // ромбы
       for (let j = 0; j < 7; j++) for (let i = 0; i < 9; i++) { const x = i * 12.5 - 2, y = j * 18 - 4; if ((i + j) % 2) continue; g += `<path d="M${f1(x)} ${y - 9}L${f1(x + 6.25)} ${y}L${f1(x)} ${y + 9}L${f1(x - 6.25)} ${y}Z" fill="${(i + j) % 4 ? D : L}"/>`; }
       g += `<path d="M0 -5L60 105M25 -5L85 105M50 -5L110 105M100 -5L40 105M75 -5L15 105M50 -5L-10 105" stroke="${L}" stroke-width=".7" stroke-dasharray="2 2"/>`;
@@ -81,7 +117,8 @@
     return `<svg class="art" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${g}</svg>`;
   }
   const coverDeco = (b) => `${artSVG(b)}<i class="frm" aria-hidden="true"></i>`;
-  const COLORS = ['#F4B6A6', '#F2B8D2', '#F3D58C', '#B9D7A0', '#A8DCC3', '#A9CBEA', '#C9B8F0'];
+  const COLORS = ['#EBA48A', '#F4B6A6', '#F6C9A0', '#E8CBA6', '#F3D58C', '#CFDB8F', '#B9D7A0', '#A8DCC3', '#8ECFCB', '#A9CBEA', '#93B2E4', '#B7C4D6', '#C9B8F0', '#DDB7E6', '#F2B8D2', '#C9C2B4'];
+  const NC = COLORS.length;
   // знаки на корешке и обложке
   const MARKS = ['dot', 'diamond', 'band', 'band2', 'star', 'moon', 'heart', 'ring', 'tri', 'cross', 'leaf', 'drop', 'sun', 'flower', 'wave'];
   const MARKN = { dot: 'Точка', diamond: 'Ромб', band: 'Полоса', band2: 'Две полосы', star: 'Звезда', moon: 'Луна', heart: 'Сердце', ring: 'Кольцо', tri: 'Треугольник', cross: 'Крест', leaf: 'Лист', drop: 'Капля', sun: 'Солнце', flower: 'Цветок', wave: 'Волна' };
@@ -93,12 +130,6 @@
   const WAX = { gph: 7, candle: 55 };
   const waxOf = (min) => (min || 0) / 60 * WAX.gph;
   const gText = (g) => (g < 10 ? (Math.round(g * 10) / 10).toFixed(1).replace('.', ',').replace(',0', '') : num(g)) + ' г';
-  // подборки классики
-  const COLS = [
-    { k: 'ru', t: 'Русская классика', s: 'Пушкин, Гоголь, Тургенев, Толстой, Достоевский, Чехов', c: '#A8473A', e: 'feather' },
-    { k: 'uk', t: 'Украинская классика', s: 'на украинском: Квитка-Основьяненко, Франко, Леся Украинка, Коцюбинский', c: '#2F5C8A', e: 'sun' },
-    { k: 'es', t: 'Испанская классика', s: 'на испанском: Сервантес, Гальдос, Кларин, Унамуно', c: '#B07A1E', e: 'mill' }
-  ];
   const num = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   const pl = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c; };
   const MON = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
@@ -129,23 +160,90 @@
     shelf: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M8 6v14M12 4v16M16.5 5l3.5 14.5"/><path d="M2 20h20"/></svg>',
     read: svg('M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z'),
     quote: svg('M7 8h4v5c0 2.5-1.5 4-4 5M15 8h4v5c0 2.5-1.5 4-4 5'),
-    user: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'
+    user: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+    pin: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5l4 6 4-6"/><circle cx="12" cy="15" r="6"/><path d="M12 12l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" fill="currentColor" stroke-width="1"/></svg>'
   };
   // свеча; level — сколько воска осталось (1 — целая, 0 — огарок)
   const candle = (lit, w = 26, h = 40, level = 1) => {
     const sh = Math.round((1 - Math.max(0, Math.min(1, level))) * 15 * 10) / 10;
     return `<svg aria-hidden="true" width="${w}" height="${h}" viewBox="0 0 26 40"><g${sh ? ` transform="translate(0 ${sh})"` : ''}>${lit ? '<circle class="halo2" cx="13" cy="10" r="11" fill="#F3D58C"/><path class="flame" d="M13 2 C16.5 6.5 17.5 9.5 15.8 12.6 C15 14 11 14 10.2 12.6 C8.5 9.5 9.5 6.5 13 2 Z" fill="#F7C26B"/>' : ''}<path d="M13 13.5 V16" stroke="#3D3A36" stroke-width="1.4" stroke-linecap="round"/></g><rect x="8" y="${16 + sh}" width="10" height="${22 - sh}" rx="2.5" fill="${lit ? '#F2EFE8' : '#555B70'}"/><path d="M8 ${21 + sh} C10 ${22.5 + sh} 11 ${20 + sh} 13 ${21.5 + sh}" stroke="${lit ? '#DCD6CA' : '#474C60'}" stroke-width="1.2" fill="none"/>${sh > 2 ? `<path d="M5 38.5 H21" stroke="${lit ? '#DCD6CA' : '#474C60'}" stroke-width="1.4" stroke-linecap="round"/><path d="M8.5 37.5 C7 36 6.5 37.5 5.5 38.5" stroke="${lit ? '#E8E2D6' : '#555B70'}" stroke-width="1.3" fill="none" stroke-linecap="round"/>` : ''}</svg>`;
   };
-  // значок подборки — сургучная печать
-  const EMB = {
-    feather: '<path d="M64 27C47 29 36 43 35 66C51 63 63 50 64 27Z" fill="#F2EFE8" opacity=".92"/><path d="M33 72L58 36" stroke="rgba(30,34,48,.35)" stroke-width="2" stroke-linecap="round"/>',
-    sun: Array.from({ length: 12 }, (_, i) => `<ellipse cx="50" cy="33" rx="4.2" ry="8.5" transform="rotate(${i * 30} 50 50)" fill="#F3D58C"/>`).join('') + '<circle cx="50" cy="50" r="9" fill="#6B4A2B"/><circle cx="50" cy="50" r="9" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="1" stroke-dasharray="1.5 2"/>',
-    mill: '<path d="M44 76L47 52H53L56 76Z" fill="#F2EFE8" opacity=".92"/>' + [45, 135, 225, 315].map((a) => `<path d="M50 50L50 27L56 29L54.5 50Z" transform="rotate(${a} 50 50)" fill="#F2EFE8" opacity=".85"/>`).join('') + '<circle cx="50" cy="50" r="3" fill="rgba(30,34,48,.45)"/>'
+  // значки — эмалевые пины: только сам символ, золотой ободок, эмаль; неполученный — оттиск в бархате
+  const GOLD = '#E9C96F', GOLD2 = '#B8893A';
+  const petals = (n, cy, rx, ry) => Array.from({ length: n }, (_, i) => `<ellipse cx="50" cy="${cy}" rx="${rx}" ry="${ry}" transform="rotate(${i * 360 / n} 50 50)"/>`).join('');
+  const laurel = (() => {
+    let l = '';
+    for (let i = 0; i < 6; i++) {
+      for (const sd of [-1, 1]) {
+        const deg = sd < 0 ? 238 - i * 26 : -58 + i * 26, a = deg * Math.PI / 180, x = 50 + 33 * Math.cos(a), y = 49 + 33 * Math.sin(a), rot = deg + (sd < 0 ? 28 : -28);
+        l += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="5" ry="10" transform="rotate(${rot.toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+      }
+    }
+    return l;
+  })();
+  const PIN = {
+    feather: { n: 'Перо', s: '<path d="M74 12C50 16 30 36 27 68L24 87L35 78C58 74 76 50 74 12Z"/>',
+      d: () => `<path d="M26 85L64 27" stroke="${GOLD}" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M41 62L52 60M47 53L60 49M53 44L66 40M58 36L70 30M38 66L31 60M44 57L35 51M50 48L41 42" stroke="rgba(255,255,255,.28)" stroke-width="1.5" stroke-linecap="round" fill="none"/>` },
+    sunflower: { n: 'Подсолнух', s: petals(12, 21, 7.5, 13) + '<circle cx="50" cy="50" r="17"/>',
+      f: () => `<g fill="#F2C443">${petals(12, 21, 7.5, 13)}</g><circle cx="50" cy="50" r="17" fill="#6B4A2B"/>`,
+      d: () => `<g fill="${GOLD}">${[[50, 42], [43, 46], [57, 46], [43, 54], [57, 54], [50, 58], [50, 50]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.7"/>`).join('')}</g><circle cx="50" cy="50" r="17" fill="none" stroke="${GOLD}" stroke-width="2"/>` },
+    mill: { n: 'Мельница', s: '<path d="M37 90L43 52H57L63 90Z"/><path d="M39 55L50 42L61 55Z"/>' + [20, 110, 200, 290].map((a) => `<path d="M48 47L47 13L57 15L53 47Z" transform="rotate(${a} 50 47)"/>`).join(''),
+      f: (c) => `<path d="M37 90L43 52H57L63 90Z" fill="#F2EFE8"/><g fill="${c}">${[20, 110, 200, 290].map((a) => `<path d="M48 47L47 13L57 15L53 47Z" transform="rotate(${a} 50 47)"/>`).join('')}</g><path d="M39 55L50 42L61 55Z" fill="#8A3B2E"/>`,
+      d: () => `<g stroke="rgba(255,255,255,.4)" stroke-width="1.2" fill="none">${[20, 110, 200, 290].map((a) => `<path d="M50 40L51 18M49.5 33H55M49.5 25H55.5" transform="rotate(${a} 50 47)"/>`).join('')}</g><path d="M46.5 90V81a3.5 3.5 0 0 1 7 0V90Z" fill="#6B4A2B"/><circle cx="50" cy="47" r="3.2" fill="${GOLD}"/>` },
+    cup: { n: 'Чашка', s: '<path d="M21 38H70V56C70 71 60 80 45.5 80C31 80 21 71 21 56Z"/><path d="M68 43C85 41 87 67 68 67V59C77 59 77 51 68 51Z"/><ellipse cx="46" cy="84" rx="33" ry="6"/>',
+      f: (c) => `<ellipse cx="46" cy="84" rx="33" ry="6" fill="#F2EFE8"/><path d="M68 43C85 41 87 67 68 67V59C77 59 77 51 68 51Z" fill="${c}"/><path d="M21 38H70V56C70 71 60 80 45.5 80C31 80 21 71 21 56Z" fill="${c}"/>`,
+      d: () => `<path d="M21 46H70" stroke="${GOLD}" stroke-width="2.6"/><path d="M36 31C32 25 40 21 36 14M49 31C45 25 53 21 49 14" stroke="${GOLD}" stroke-width="2.8" stroke-linecap="round" fill="none"/><path d="M30 56C31 64 36 70 42 72" stroke="rgba(255,255,255,.3)" stroke-width="2" stroke-linecap="round" fill="none"/>` },
+    tower: { n: 'Башня', s: '<path d="M50 8L53.5 26L57.5 48L64 70L77 90H60C58 82 54.5 77 50 77C45.5 77 42 82 40 90H23L36 70L42.5 48L46.5 26Z"/>',
+      d: () => `<path d="M41 48H59M34 70H66M45.5 27H54.5" stroke="${GOLD}" stroke-width="2.6" stroke-linecap="round"/><path d="M46 31L54 44M54 31L46 44M44 53L56 66M56 53L44 66" stroke="rgba(255,255,255,.3)" stroke-width="1.3"/>` },
+    cat: { n: 'Кот', s: '<path d="M30 88C26 72 28 58 38 50C31 45 30 36 33 30L35 13L44 23H56L65 13L67 30C70 36 69 45 62 50C72 58 74 72 70 88Z"/><path d="M68 87C85 87 91 72 85 60L80 63C84 72 80 81 68 81Z"/>',
+      f: () => '<g fill="#2B2733"><path d="M30 88C26 72 28 58 38 50C31 45 30 36 33 30L35 13L44 23H56L65 13L67 30C70 36 69 45 62 50C72 58 74 72 70 88Z"/><path d="M68 87C85 87 91 72 85 60L80 63C84 72 80 81 68 81Z"/></g>',
+      d: (c) => `<ellipse cx="43" cy="35" rx="3.3" ry="4" fill="#F3D58C"/><ellipse cx="57" cy="35" rx="3.3" ry="4" fill="#F3D58C"/><path d="M43 32V38M57 32V38" stroke="#2B2733" stroke-width="1.6" stroke-linecap="round"/><path d="M48 42H52L50 44.5Z" fill="#E59A9A"/><path d="M41 51L50 55L59 51V60L50 55L41 60Z" fill="${c}" stroke="${GOLD}" stroke-width="1.2" stroke-linejoin="round"/>` },
+    ship: { n: 'Кораблик', s: '<path d="M15 66H85L74 81H27Z"/><path d="M48 20V62H23C30 49 40 33 48 20Z"/><path d="M53 27V62H75C71 49 62 37 53 27Z"/><path d="M48.3 11H52.7V66H48.3Z"/><path d="M52 10L66 14L52 18Z"/>',
+      f: (c) => `<g fill="#F2EFE8"><path d="M48 20V62H23C30 49 40 33 48 20Z"/><path d="M53 27V62H75C71 49 62 37 53 27Z"/></g><path d="M15 66H85L74 81H27Z" fill="${c}"/><path d="M48.3 11H52.7V66H48.3Z" fill="${GOLD2}"/><path d="M52 10L66 14L52 18Z" fill="#A8473A"/>`,
+      d: () => `<path d="M17 90q8-5 16 0t16 0t16 0t16 0" stroke="${GOLD}" stroke-width="2.6" fill="none" stroke-linecap="round"/><g fill="${GOLD}"><circle cx="38" cy="73" r="2"/><circle cx="50" cy="73" r="2"/><circle cx="62" cy="73" r="2"/></g>` },
+    eye: { n: 'Глаз', s: '<path d="M7 50C24 23 76 23 93 50C76 77 24 77 7 50Z"/>',
+      f: () => '<path d="M7 50C24 23 76 23 93 50C76 77 24 77 7 50Z" fill="#F2EFE8"/>',
+      d: (c) => `<circle cx="50" cy="50" r="16" fill="${c}"/><circle cx="50" cy="50" r="16" fill="none" stroke="${GOLD}" stroke-width="2"/><circle cx="50" cy="50" r="7" fill="#1E2230"/><circle cx="45" cy="45" r="3" fill="#fff" opacity=".85"/>` },
+    anchor: { n: 'Якорь', s: '<path fill-rule="evenodd" d="M50 7a10 10 0 1 1 0 20a10 10 0 1 1 0-20Zm0 5.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9Z"/><path d="M45.5 25H54.5V83H45.5Z"/><path d="M29 32H71V40H29Z"/><path d="M13 57L25 53C27 70 37 79 50 80C63 79 73 70 75 53L87 57C83 78 68 89 50 90C32 89 17 78 13 57Z"/>',
+      d: () => `<g fill="${GOLD}"><circle cx="34" cy="36" r="1.8"/><circle cx="66" cy="36" r="1.8"/></g><path d="M50 30V78" stroke="rgba(255,255,255,.28)" stroke-width="1.6"/>` },
+    laurel: { n: 'Венок', s: laurel + '<path d="M41 80L50 87L59 80L62 92L50 87L38 92Z"/>',
+      f: (c) => `<g fill="#3E7A5A">${laurel}</g><path d="M41 80L50 87L59 80L62 92L50 87L38 92Z" fill="${c}"/>`,
+      d: (c) => `<circle cx="50" cy="48" r="13" fill="${GOLD}"/><circle cx="50" cy="48" r="9.5" fill="${c}"/><path d="M50 42l1.8 3.8 4.2.5-3.1 2.9.8 4.1-3.7-2-3.7 2 .8-4.1-3.1-2.9 4.2-.5z" fill="${GOLD}"/>` },
+    crescent: { n: 'Месяц', s: '<path d="M58 11A39 39 0 1 0 89 67A31 31 0 1 1 58 11Z"/><path d="M75 17l3 7 7.5.6-5.7 4.9 1.8 7.3-6.6-4-6.6 4 1.8-7.3-5.7-4.9 7.5-.6z"/>',
+      f: () => '<path d="M58 11A39 39 0 1 0 89 67A31 31 0 1 1 58 11Z" fill="#F3D58C"/><path d="M75 17l3 7 7.5.6-5.7 4.9 1.8 7.3-6.6-4-6.6 4 1.8-7.3-5.7-4.9 7.5-.6z" fill="#F2EFE8"/>',
+      d: () => '<g fill="rgba(107,74,43,.18)"><circle cx="30" cy="56" r="4"/><circle cx="40" cy="74" r="2.6"/><circle cx="26" cy="40" r="2.2"/></g>' },
+    // для своих подборок
+    star: { n: 'Звезда', s: '<path d="M50 8l11.5 24.5 26.5 3-19.5 18.5 5 26.5-23.5-13-23.5 13 5-26.5-19.5-18.5 26.5-3z"/>',
+      d: () => '<path d="M50 20l7 15" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-linecap="round"/>' },
+    heart: { n: 'Сердце', s: '<path d="M50 88C18 64 8 48 8 32C8 18 19 9 31 9C40 9 46 14 50 21C54 14 60 9 69 9C81 9 92 18 92 32C92 48 82 64 50 88Z"/>',
+      d: () => '<path d="M22 30C22 23 27 19 32 19" stroke="rgba(255,255,255,.4)" stroke-width="3" stroke-linecap="round" fill="none"/>' },
+    key: { n: 'Ключ', s: '<path fill-rule="evenodd" d="M50 7a19 19 0 1 1 0 38a19 19 0 1 1 0-38Zm0 10a9 9 0 1 0 0 18a9 9 0 1 0 0-18Z"/><path d="M45 42H55V91H45Z"/><path d="M55 66H69V73H55Z"/><path d="M55 80H65V87H55Z"/>',
+      d: () => `<path d="M50 48V86" stroke="rgba(255,255,255,.3)" stroke-width="1.6"/><circle cx="50" cy="26" r="13" fill="none" stroke="${GOLD}" stroke-width="1.6" stroke-dasharray="2 3"/>` },
+    leaf: { n: 'Лист', s: '<path d="M16 86C14 45 40 15 87 13C87 58 60 86 16 86Z"/>',
+      d: () => `<path d="M18 84C38 64 58 42 80 20" stroke="${GOLD}" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M40 62L36 46M52 50L50 32M62 40L62 26M40 62L58 64M52 50L68 52" stroke="rgba(255,255,255,.3)" stroke-width="1.5" stroke-linecap="round" fill="none"/>` },
+    flower: { n: 'Цветок', s: [0, 72, 144, 216, 288].map((a) => `<circle cx="50" cy="27" r="16" transform="rotate(${a} 50 50)"/>`).join('') + '<circle cx="50" cy="50" r="12"/>',
+      d: () => `<circle cx="50" cy="50" r="12" fill="#F3D58C"/><circle cx="50" cy="50" r="12" fill="none" stroke="${GOLD}" stroke-width="2"/><g fill="${GOLD2}"><circle cx="46" cy="47" r="1.6"/><circle cx="54" cy="48" r="1.6"/><circle cx="50" cy="54" r="1.6"/></g>` },
+    crown: { n: 'Корона', s: '<path d="M14 72L9 28L32 48L50 15L68 48L91 28L86 72Z"/><path d="M14 77H86V89H14Z"/>',
+      d: () => `<g fill="${GOLD}"><circle cx="9" cy="28" r="4"/><circle cx="50" cy="15" r="4.5"/><circle cx="91" cy="28" r="4"/></g><g fill="#F2EFE8"><circle cx="32" cy="83" r="2.6"/><circle cx="50" cy="83" r="2.6"/><circle cx="68" cy="83" r="2.6"/></g><path d="M18 72H82" stroke="${GOLD}" stroke-width="2.4"/>` },
+    bird: { n: 'Птица', s: '<path d="M8 52C20 44 32 44 42 50C46 34 58 22 80 18C71 28 66 39 64 50C74 52 83 58 92 70C78 67 64 67 54 70C44 79 28 82 12 78C23 73 31 67 35 61C26 60 16 58 8 52Z"/>',
+      d: () => '<circle cx="28" cy="52" r="2.2" fill="#1E2230"/><path d="M8 52L2 50L8 55Z" fill="#F3D58C"/><path d="M46 52C52 40 62 32 74 26M50 62C58 60 70 62 80 66" stroke="rgba(255,255,255,.3)" stroke-width="1.6" fill="none" stroke-linecap="round"/>' },
+    book: { n: 'Книга', s: '<path d="M7 26C23 20 37 22 50 31C63 22 77 20 93 26V80C77 74 63 76 50 85C37 76 23 74 7 80Z"/>',
+      f: (c) => `<path d="M7 26C23 20 37 22 50 31C63 22 77 20 93 26V80C77 74 63 76 50 85C37 76 23 74 7 80Z" fill="${c}"/><path d="M14 31C26 27 37 29 47 36V76C37 70 26 69 14 72Z" fill="#F2EFE8"/><path d="M86 31C74 27 63 29 53 36V76C63 70 74 69 86 72Z" fill="#F2EFE8"/>`,
+      d: () => `<path d="M50 33V83" stroke="${GOLD}" stroke-width="2.4"/><path d="M20 42C28 40 35 41 42 45M20 51C28 49 35 50 42 54M20 60C28 58 35 59 42 63M58 45C65 41 72 40 80 42M58 54C65 50 72 49 80 51M58 63C65 59 72 58 80 60" stroke="rgba(30,34,48,.25)" stroke-width="1.5" fill="none" stroke-linecap="round"/>` }
   };
-  function badgeSVG(col, on, size) {
-    let d = '';
-    for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2, r = 44 + (i % 2 ? 2.6 : 0); d += (i ? 'L' : 'M') + (50 + r * Math.cos(a)).toFixed(1) + ' ' + (50 + r * Math.sin(a)).toFixed(1); }
-    return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 100 100" class="badge${on ? ' on' : ''}"><path d="${d}Z" fill="${on ? col.c : '#2C3248'}"${on ? '' : ' stroke="#4A5170" stroke-width="1.5" stroke-dasharray="3 3"'}/><circle cx="50" cy="50" r="35" fill="none" stroke="${on ? 'rgba(255,255,255,.28)' : '#3B4260'}" stroke-width="1.6"/>${on ? `<circle cx="50" cy="50" r="31" fill="rgba(0,0,0,.08)"/>` : ''}<g${on ? '' : ' opacity=".28"'}>${EMB[col.e]}</g>${on ? '<path d="M24 30C30 20 40 15 50 15" stroke="rgba(255,255,255,.3)" stroke-width="3" fill="none" stroke-linecap="round"/>' : ''}</svg>`;
+  const OWN_E = ['star', 'heart', 'key', 'leaf', 'flower', 'crown', 'bird', 'book'];
+  const OWN_C = ['#A8473A', '#C8783A', '#B08A1E', '#3E7A5A', '#1F6F78', '#2F5C8A', '#6B4FA0', '#A04F7A'];
+  let pinN = 0;
+  function pinSVG(e, c, on, size, cls = '') {
+    const E = PIN[e] || PIN.star;
+    if (!on) return `<svg class="pin off ${cls}" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 100 100"><g fill="rgba(0,0,0,.34)" stroke="rgba(0,0,0,.3)" stroke-width="6" stroke-linejoin="round">${E.s}</g><g fill="none" stroke="rgba(255,255,255,.08)" stroke-width="1.4" stroke-linejoin="round" transform="translate(.9 1.4)">${E.s}</g></svg>`;
+    const id = 'pc' + (++pinN);
+    return `<svg class="pin ${cls}" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 100 100"><defs><clipPath id="${id}">${E.s}</clipPath></defs>
+      <g fill="${GOLD2}" stroke="${GOLD2}" stroke-width="10" stroke-linejoin="round" transform="translate(0 1.6)">${E.s}</g>
+      <g fill="${GOLD}" stroke="${GOLD}" stroke-width="7.5" stroke-linejoin="round">${E.s}</g>
+      <g fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-linejoin="round" opacity=".7" transform="translate(-.9 -1.1)">${E.s}</g>
+      ${E.f ? E.f(c) : `<g fill="${c}">${E.s}</g>`}${E.d ? E.d(c) : ''}
+      <g clip-path="url(#${id})"><ellipse cx="30" cy="22" rx="40" ry="20" fill="rgba(255,255,255,.16)" transform="rotate(-25 30 22)"/></g></svg>`;
   }
   const PLANT = '<svg class="plant" aria-hidden="true" width="44" height="70" viewBox="0 0 44 70"><path d="M22 44 C18 30 8 26 4 16 C14 18 20 28 22 40 Z" fill="#7FBF9A"/><path d="M22 44 C26 28 36 22 40 10 C30 14 24 26 22 40 Z" fill="#94D1AE"/><path d="M22 44 C21 32 22 20 22 6 C25 18 25 32 22 44 Z" fill="#6AAE88"/><path d="M10 44 H34 L31 70 H13 Z" fill="#E59A7E"/><rect x="8" y="42" width="28" height="6" rx="2" fill="#F0B095"/></svg>';
   const INK = { clay: ['#A8473A', 'Терракота'], graphite: ['#3D4152', 'Графит'], blue: ['#2F5C8A', 'Синие'], green: ['#3E7A5A', 'Зелёные'] };
@@ -170,7 +268,9 @@
 
   const app = $('#app');
   const V = { name: 'shelf', id: null, flipped: false, imp: null, fin: null };
-  const ui = { sort: ls.get('sort', 'year'), sel: null, qf: 'all', col: 'ru' };
+  const SORTS = [['month', 'По месяцам'], ['year', 'По году'], ['size', 'По толщине'], ['color', 'По цвету'], ['cols', 'По подборкам']];
+  const ui = { sort: ls.get('sort2', 'month'), sel: null, qf: 'all', into: null, forWork: null };
+  if (!SORTS.some((x) => x[0] === ui.sort)) ui.sort = 'month';
   let readerOpen = false, classics = null, bootAt = Date.now();
 
   const P = () => Store.S.profile;
@@ -178,7 +278,9 @@
   const isShelf = (b) => b.status === 'shelf' || (b.reads || 0) > 0;
   const isRe = (b) => isShelf(b) && (b.re || b.status !== 'shelf');
   const shelfBooks = () => Store.books().filter(isShelf);
-  const nightBooks = () => Store.books().filter((b) => !isShelf(b) || isRe(b)).sort((a, b) => (b.opened || 0) - (a.opened || 0));
+  const nightBooks = () => Store.books().filter((b) => b.status !== 'sill' && !b.paper && (!isShelf(b) || isRe(b))).sort((a, b) => (b.opened || 0) - (a.opened || 0));
+  // подоконник: хочу прочитать, но ещё не начал
+  const sillBooks = () => Store.books().filter((b) => b.status === 'sill' && !isShelf(b)).sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0));
   const quotesOf = (id) => Store.marksOf(id).filter((m) => m.kind === 'q');
   const spSc = () => ((app.clientWidth || 390) >= 700 ? 1.4 : 1);
   const spW = (p) => Math.round((8 + 9 * Math.min(cmOf(p), 8)) * spSc());
@@ -193,22 +295,79 @@
   function waxState(extraMin = 0) { const g = waxOf(totalMin() + extraMin), n = Math.floor(g / WAX.candle); return { g, n, level: 1 - (g - n * WAX.candle) / WAX.candle }; }
   const readMin = (b) => Math.max(0, (b.minutes || 0) - (isRe(b) ? b.reMin0 || 0 : 0));
   const waxLine = (min) => `свеча горела ${fmtMin(min)} · растаяло ${gText(waxOf(min))} воска`;
-  // подборки
-  function colStat(k) {
-    const list = (classics || []).filter((c) => (c.col || 'ru') === k);
-    const by = new Map(Store.books().filter((b) => b.classic).map((b) => [b.classic, b]));
-    const done = list.filter((c) => { const b = by.get(c.id); return b && (b.reads || 0) > 0; }).length;
-    return { list, done, all: list.length, by };
+  // ---------- подборки: произведения, связь с книгами ----------
+  const CAT = window.CATALOG || { works: {}, cols: [] };
+  // старые бесплатные тексты на языке оригинала — тоже засчитываются своим произведениям
+  const CL_ALIAS = { 'ua-konotop': 'konotop', 'ua-rada': 'rada', 'ua-instytutka': 'instytutka', 'ua-voly': 'voly', 'ua-berkut': 'berkut', 'ua-zemlia': 'zemlia', 'ua-tini': 'tini', 'es-lazarillo': 'lazarillo', 'es-quijote': 'quijote', 'es-sombrero': 'sombrero', 'es-marianela': 'marianela', 'es-regenta': 'regenta', 'es-niebla': 'niebla' };
+  const CL_WORK = {}; for (const w of Object.values(CAT.works)) if (w.cl) CL_WORK[w.cl] = w.id;
+  const workById = (id) => (id && (CAT.works[id] || (P().works || {})[id])) || null;
+  const ownCols = () => (P().cols || []).map((c) => ({ ...c, own: true }));
+  const allCols = () => CAT.cols.concat(ownCols());
+  const colById = (k) => allCols().find((c) => c.k === k) || null;
+  const workOf = (b) => b.work === '-' ? null : (b.work && workById(b.work) ? b.work : null) || (b.classic && (CL_WORK[b.classic] || CL_ALIAS[b.classic])) || null;
+  const colsOfWork = (id) => id ? allCols().filter((c) => c.w.includes(id)) : [];
+  const normT = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  // ищем произведение по названию и автору — чтобы загруженная книга сама встала в подборки
+  function matchWork(title, author) {
+    const t = normT(title), a = normT(author);
+    if (t.length < 2) return null;
+    for (const w of Object.values(CAT.works).concat(Object.values(P().works || {}))) {
+      const wt = normT(w.t);
+      const tOk = t === wt || (wt.length > 6 && (t.startsWith(wt + ' ') || wt.startsWith(t + ' ')));
+      if (!tOk) continue;
+      if (!a) { if (t === wt) return w.id; continue; }
+      if (normT(w.a).split(' ').some((x) => x.length > 3 && a.includes(x))) return w.id;
+    }
+    return null;
   }
-  const badgeOn = (k) => { const st = colStat(k); return (st.all > 0 && st.done === st.all) || !!(P().badges || {})[k]; };
-
+  // лучшая книга для каждого произведения: дочитанная > читается > на подоконнике
+  function workMap() {
+    const m = new Map();
+    for (const b of Store.books()) {
+      const id = workOf(b); if (!id) continue;
+      const sc = (x) => isShelf(x) ? 3 : x.status === 'sill' ? 1 : 2, cur = m.get(id);
+      if (!cur || sc(b) > sc(cur)) m.set(id, b);
+    }
+    return m;
+  }
+  function colStat(k, m) {
+    const c = typeof k === 'string' ? colById(k) : k; m = m || workMap();
+    const list = c ? c.w.filter((id) => workById(id)) : [];
+    const done = list.filter((id) => { const b = m.get(id); return b && isShelf(b); }).length;
+    return { c, list, done, all: list.length, m };
+  }
+  const minAll = (c) => c && c.own ? 3 : 1;
+  const badgeOn = (k, st) => !!(P().badges || {})[k] || ((st = st || colStat(k)), st.all >= minAll(st.c) && st.done === st.all);
+  // выдаёт значки за только что закрытые подборки
+  function checkBadges() {
+    const m = workMap(), bd = { ...(P().badges || {}) }, won = [];
+    for (const c of allCols()) { if (bd[c.k]) continue; const st = colStat(c, m); if (st.all >= minAll(c) && st.done === st.all) { bd[c.k] = today(); won.push(c.k); } }
+    if (won.length) Store.saveProfile({ badges: bd }, { quiet: true });
+    return won;
+  }
+  // книга без текста: отмечена прочитанной или лежит на подоконнике
+  function paperBook(w, extra) {
+    const h = hash(w.t + '|' + w.a), pages = Math.max(1, Math.round(w.p || 200));
+    return { id: newId('b'), title: w.t, author: w.a || '', chars: pages * 1800, pages, color: COLORS[h % NC], mark: MARKS[(h >>> 4) % MARKS.length], art: (h >>> 9) % ARTS, status: 'sill', added: today(), addedAt: Date.now(), started: null, finished: null, year: null, reads: 0, rating: 0, review: '', pos: { c: 0, i: 0, pct: 0 }, minutes: 0, lastDay: '', dayMin: 0, asset: null, fmt: 'paper', paper: true, classic: null, work: w.id, opened: 0, ...extra };
+  }
+  // связать книгу с произведением; отметка «прочитана» с бумажной книги переходит на настоящую
+  function linkBook(b, wid) {
+    b.work = wid;
+    const old = Store.books().find((x) => x.id !== b.id && x.paper && workOf(x) === wid);
+    if (old) {
+      if (isShelf(old) && !isShelf(b)) Object.assign(b, { status: 'shelf', reads: old.reads || 1, finished: old.finished, year: old.year, last: old.last || null, rating: b.rating || old.rating || 0, review: b.review || old.review || '', re: false, pos: { c: 0, i: 0, pct: 1 } });
+      Store.deleteBook(old.id);
+    }
+    Store.saveBook(b);
+  }
+  const yearOf = (d) => pday(d).getFullYear();
   // ---------- оболочка ----------
   function render() {
     if (readerOpen) return;
     let scr = $('#screen');
     if (!scr) { scr = document.createElement('div'); scr.id = 'screen'; scr.style.cssText = 'flex:1 1 auto;display:flex;flex-direction:column;min-height:0'; app.prepend(scr); const bt = $('#boot'); if (bt) bt.remove(); }
     const old = $('.scr', scr); const keep = old && scr.dataset.v === V.name + (V.id || '') ? old.scrollTop : 0;
-    const f = { shelf: rShelf, book: rBook, quotes: rQuotes, profile: rProfile, import: rImport, finished: rFinished }[V.name] || rShelf;
+    const f = { shelf: rShelf, book: rBook, quotes: rQuotes, profile: rProfile, import: rImport, finished: rFinished, cols: rCols, col: rCol }[V.name] || rShelf;
     scr.innerHTML = f();
     fitTitles(scr);
     scr.dataset.v = V.name + (V.id || '');
@@ -217,13 +376,13 @@
   }
   let pendingRender = false;
   function go(name, extra = {}) {
-    Object.assign(V, { id: null, flipped: false }, extra, { name });
-    const h = name === 'quotes' || name === 'profile' ? name : '';
+    Object.assign(V, { id: null, flipped: false, back: null }, extra, { name });
+    const h = name === 'quotes' || name === 'profile' || name === 'cols' ? name : '';
     if (location.hash.slice(1) !== h && !readerOpen) { try { history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch (e) {} }
     render();
     const s = $('.scr'); if (s && !extra.keepScroll) s.scrollTop = 0;
   }
-  const tabs = (cur) => `<nav class="tabs" aria-label="Разделы">${[['shelf', 'Полка', I.shelf], ['read', 'Читаю', I.read], ['quotes', 'Цитаты', I.quote], ['profile', 'Профиль', I.user]].map(([k, l, ic]) => `<button data-act="tab" data-tab="${k}"${k === cur ? ' aria-current="page"' : ''}>${ic}${l}</button>`).join('')}</nav>`;
+  const tabs = (cur) => `<nav class="tabs" aria-label="Разделы">${[['shelf', 'Полка', I.shelf], ['read', 'Читаю', I.read], ['cols', 'Подборки', I.pin], ['quotes', 'Цитаты', I.quote], ['profile', 'Профиль', I.user]].map(([k, l, ic]) => `<button data-act="tab" data-tab="${k}"${k === cur ? ' aria-current="page"' : ''}>${ic}${l}</button>`).join('')}</nav>`;
   function noteHTML() {
     const S = Store.S; let h = '';
     if (S.note) h += `<div class="note" role="status">${esc(S.note)}</div>`;
@@ -236,9 +395,17 @@
     const w = spW(b.pages), h = spH(b), q = quotesOf(b.id).length;
     return `<button class="spine${sel ? ' sel' : ''}" data-act="pick" data-id="${esc(b.id)}" aria-label="${esc(b.title)}, ${num(b.pages)} стр." aria-pressed="${sel}" style="width:${w}px;height:${h}px;background:${esc(b.color)}"><i class="mk ${esc(b.mark)}"></i>${(b.reads || 0) > 1 ? '<i class="gold t"></i><i class="gold b"></i>' : ''}${q ? '<i class="rib"></i>' : ''}<span class="st" style="font-size:${w >= 30 ? 10.5 : 9}px;max-height:${h - 44}px">${esc(b.title)}</span></button>`;
   }
+  const itemW = (x) => x.mo != null ? mobjW() + 3 : spW(x.pages) + 3;
+  const itemHTML = (x) => x.mo != null ? mobjHTML(x.mo, x.y) : spineHTML(x, x.id === ui.sel);
   function pack(list, W) {
     const rows = []; let cur = [], used = 0;
-    for (const b of list) { const w = spW(b.pages) + 3; if (cur.length && used + w > W) { rows.push({ books: cur, used }); cur = []; used = 0; } cur.push(b); used += w; }
+    for (let i = 0; i < list.length; i++) {
+      const x = list[i], w = itemW(x);
+      // предмет месяца не остаётся в конце ряда один — переезжает вместе с первой книгой месяца
+      const need = x.mo != null && list[i + 1] ? w + itemW(list[i + 1]) : w;
+      if (cur.length && used + need > W) { rows.push({ books: cur, used }); cur = []; used = 0; }
+      cur.push(x); used += w;
+    }
     if (cur.length) rows.push({ books: cur, used });
     return rows;
   }
@@ -246,28 +413,44 @@
   function shelvesHTML(sh) {
     const W = shelfW();
     const groups = [];
-    if (ui.sort === 'year') {
-      const years = [...new Set(sh.map((b) => b.year || pday(b.finished || today()).getFullYear()))].sort((a, b) => b - a);
+    const fin = (b) => b.finished || today();
+    const byFin = (a, b) => String(fin(a)).localeCompare(String(fin(b))) || (a.addedAt || 0) - (b.addedAt || 0);
+    if (ui.sort === 'year' || ui.sort === 'month') {
+      const yOf = (b) => b.year || yearOf(fin(b));
+      const years = [...new Set(sh.map(yOf))].sort((a, b) => b - a);
       for (const y of years) {
-        const list = sh.filter((b) => (b.year || pday(b.finished || today()).getFullYear()) === y).sort((a, b) => String(a.finished).localeCompare(String(b.finished)) || a.addedAt - b.addedAt);
-        groups.push({ rows: pack(list, W), head: String(y), meta: metaOf(list) });
+        const list = sh.filter((b) => yOf(b) === y).sort(byFin);
+        let items = list;
+        if (ui.sort === 'month') { items = []; let pm = -1; for (const b of list) { const m = pday(fin(b)).getMonth(); if (m !== pm) { items.push({ mo: m, y }); pm = m; } items.push(b); } }
+        groups.push({ rows: pack(items, W), head: String(y), meta: metaOf(list) });
       }
+    } else if (ui.sort === 'cols') {
+      const m = workMap(), used = new Set();
+      for (const c of allCols()) {
+        const list = sh.filter((b) => { const w = workOf(b); return w && c.w.includes(w); }).sort(byFin);
+        if (!list.length) continue;
+        list.forEach((b) => used.add(b.id));
+        const st = colStat(c, m);
+        groups.push({ rows: pack(list, W), head: c.t, meta: `${st.done} из ${st.all}`, col: c, on: badgeOn(c.k, st) });
+      }
+      const rest = sh.filter((b) => !used.has(b.id)).sort(byFin);
+      if (rest.length) groups.push({ rows: pack(rest, W), head: 'Вне подборок', meta: metaOf(rest) });
     } else {
-      const sorted = [...sh].sort(ui.sort === 'size' ? (a, b) => b.pages - a.pages : (a, b) => COLORS.indexOf(a.color) - COLORS.indexOf(b.color) || b.pages - a.pages);
+      const sorted = [...sh].sort(ui.sort === 'size' ? (a, b) => b.pages - a.pages : (a, b) => (COLORS.indexOf(a.color) + 1 || 99) - (COLORS.indexOf(b.color) + 1 || 99) || b.pages - a.pages);
       const rows = pack(sorted, W);
       rows.forEach((r, k) => groups.push({ rows: [r], head: rows.length === 1 ? 'Полка' : k === 0 ? 'Верхняя полка' : k === rows.length - 1 ? 'Нижняя полка' : rows.length === 3 ? 'Средняя полка' : 'Полка ' + (k + 1), meta: metaOf(r.books) }));
     }
     let first = true;
-    return groups.map((g, gi) => `<div class="shelf"><div class="shead"><b>${esc(g.head)}</b><span>${esc(g.meta)}</span></div>${g.rows.map((r, ri) => {
+    return groups.map((g, gi) => `<div class="shelf">${g.col ? `<button class="shead lnk" data-act="col-open" data-k="${esc(g.col.k)}"><b><span class="pmini">${pinSVG(g.col.e, g.col.c, g.on, 22)}</span>${esc(g.head)}</b><span>${esc(g.meta)} ›</span></button>` : `<div class="shead"><b>${esc(g.head)}</b><span>${esc(g.meta)}</span></div>`}${g.rows.map((r, ri) => {
       const plant = first && r.used + 48 <= W; first = false;
       const end = ri === g.rows.length - 1 && gi === groups.length - 1 && !plant && r.used + 17 <= W;
-      return `<div><div class="row">${r.books.map((b) => spineHTML(b, b.id === ui.sel)).join('')}${plant ? PLANT : ''}${end ? '<div class="bookend"></div>' : ''}</div><div class="board"></div></div>`;
+      return `<div><div class="row">${r.books.map(itemHTML).join('')}${plant ? PLANT : ''}${end ? '<div class="bookend"></div>' : ''}</div><div class="board"></div></div>`;
     }).join('<div style="height:12px"></div>')}</div>`).join('');
   }
   function selCardHTML(b) {
     if (!b) return '';
     const q = quotesOf(b.id).length;
-    return `<button class="selcard" id="selcard" data-act="open-book" data-id="${esc(b.id)}"><div class="cv" style="background:${esc(b.color)}"><i class="mk ${esc(b.mark)}" style="top:14px;${mkSt(b.mark, 12)}"></i></div>
+    return `<button class="selcard" id="selcard" data-act="open-book" data-id="${esc(b.id)}"><div class="cv" style="background:${esc(b.color)}">${artSVG(b)}</div>
       <div style="flex:1 1 auto;display:flex;flex-direction:column;gap:3px"><div class="t">${esc(b.title)}</div><div class="i">${esc([b.author, num(b.pages) + ' стр.', b.finished ? 'дочитано ' + dayText(b.finished) : ''].filter(Boolean).join(' · '))}</div>
       <div class="chips">${(b.reads || 0) > 1 ? '<span class="chip g">Золотое издание</span>' : ''}<span class="chip">${q ? q + ' ' + pl(q, 'цитата', 'цитаты', 'цитат') : 'Без цитат'}</span></div></div>
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5A5F70" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M9 6l6 6-6 6"/></svg></button>`;
@@ -275,7 +458,7 @@
   function standHTML(night) {
     const b = night[0], lit = b.lastDay === today() && (b.dayMin || 0) > 0;
     const pct = pctOf(b);
-    return `<button class="stand" data-act="read" data-id="${esc(b.id)}"><div class="mini" style="background:${esc(b.color)}"><i class="mk ${esc(b.mark)}" style="top:12px;${mkSt(b.mark, 10)}"></i></div>
+    return `<button class="stand" data-act="read" data-id="${esc(b.id)}"><div class="mini" style="background:${esc(b.color)}">${artSVG(b)}</div>
       <div class="info"><div class="lab">${isRe(b) ? 'Перечитываю' : 'На тумбочке'}</div><div class="bt">${esc(b.title)}</div><div class="bar"><i><b style="width:${pct}%"></b></i><span>${pct}%</span></div></div>
       <div class="cdl" role="img" aria-label="${lit ? 'Свеча горит: сегодня читал' : 'Свеча не горит: сегодня ещё не читал'}">${candle(lit)}<span>${lit ? b.dayMin + ' мин' : 'не зажжена'}</span></div></button>
       ${night.length > 1 ? `<button class="more" data-act="stand-list">Ещё на тумбочке: ${night.length - 1} ›</button>` : ''}`;
@@ -295,12 +478,13 @@
   function rShelf() {
     const all = Store.books();
     if (!all.length) return rEmpty();
-    const sh = shelfBooks(), night = nightBooks();
+    const sh = shelfBooks(), night = nightBooks(), sill = sillBooks();
     if (!sh.find((b) => b.id === ui.sel)) ui.sel = sh.slice().sort((a, b) => String(b.finished).localeCompare(String(a.finished)))[0]?.id || null;
     const pages = sh.reduce((s, b) => s + b.pages, 0), stack = sh.reduce((s, b) => s + cmOf(b.pages), 0);
     let h = `<div class="scr" id="scr"><div class="top"><div><h1 class="h1">Моя полка</h1><p class="sub">${sh.length ? `${sh.length} ${pl(sh.length, 'книга', 'книги', 'книг')} · ${num(pages)} стр. · стопка ${cmText(stack)} см` : 'Дочитанных книг пока нет'}</p></div><button class="round" data-act="import" aria-label="Добавить книгу">${I.plus}</button></div>${noteHTML()}`;
-    if (sh.length > 1) h += `<div class="seg" role="group" aria-label="Сортировка">${[['year', 'По году'], ['size', 'По толщине'], ['color', 'По цвету']].map(([k, l]) => `<button data-act="sort" data-k="${k}" aria-pressed="${ui.sort === k}">${l}</button>`).join('')}</div>`;
     if (night.length) h += standHTML(night);
+    if (sill.length) h += sillHTML(sill);
+    if (sh.length > 1) h += `<div class="chipsrow" role="group" aria-label="Сортировка полки">${SORTS.map(([k, l]) => `<button class="fchip" data-act="sort" data-k="${k}" aria-pressed="${ui.sort === k}">${l}</button>`).join('')}</div>`;
     if (sh.length) h += shelvesHTML(sh) + selCardHTML(sh.find((b) => b.id === ui.sel));
     else h += `<div>${ghostRows(GHOSTS.slice(0, 1))}</div><div class="empty"><b>Полка ждёт первую книгу</b><span>Книга встаёт на полку, когда ты её дочитаешь. Толщина корешка зависит от числа страниц</span></div>`;
     return h + '</div>' + tabs('shelf');
@@ -311,22 +495,34 @@
     const p = P(), ink = (INK[p.ink] || INK.clay)[0], sym = SYM[p.sym] || SYM.star;
     return `<div class="stamp" aria-hidden="true" style="width:${size}px;height:${size}px;color:${ink}"><div>${symSVG(sym, ink, Math.round(size * 0.16))}${p.initials ? `<b style="font-size:${Math.round(size * 0.19)}px">${esc(p.initials)}</b>` : ''}<small style="font-size:${Math.max(6.5, size * 0.085).toFixed(1)}px">EX LIBRIS</small></div></div>`;
   }
+  // толщина объёмной книги на экране: обложка 230 px ≈ 13 см, поэтому ~16 px на сантиметр
+  const bookT = (b) => Math.round(Math.max(12, Math.min(70, cmOf(b.pages) * 16)));
   function rBook() {
     const b = Store.book(V.id);
     if (!b) { V.name = 'shelf'; return rShelf(); }
-    const q = quotesOf(b.id).length, shelf = isShelf(b), re = isRe(b);
+    const q = quotesOf(b.id).length, shelf = isShelf(b), re = isRe(b), sill = !shelf && b.status === 'sill';
     const dots = [1, 2, 3, 4, 5].map((i) => `<i class="${i <= (b.rating || 0) ? 'on' : ''}"></i>`).join('');
     const sign = P().sign ? 'Из библиотеки<br>' + esc(P().sign) : 'Из моей<br>библиотеки';
-    return `<div class="bhead"><button class="back" data-act="go-shelf">${I.back}Полка</button><h1>${shelf ? esc(b.year || '') + ' · дочитано' : 'На тумбочке'}</h1><button class="ico" data-act="edit-book" data-id="${esc(b.id)}" aria-label="Изменить книгу">${I.edit}</button></div>
-    <div class="bwrap"><div class="pull"><div class="breathe"><button class="flipbtn" data-act="flip" aria-label="${V.flipped ? 'Показать обложку' : 'Перевернуть книгу'}"><div class="flip${V.flipped ? ' on' : ''}">
-      <div class="face front" style="background-color:${esc(b.color)}">${coverDeco(b)}${(b.reads || 0) > 1 ? '<i class="gold t"></i><i class="gold b"></i>' : ''}<i class="cmk ${esc(b.mark)}"></i>${q ? '<i class="rib"></i>' : ''}<div class="ft"><b ${fitT(b.title, 26)}>${esc(b.title)}</b><span>${esc(b.author)}</span></div></div>
+    const T = bookT(b), gold = (b.reads || 0) > 1 ? '<i class="gold t"></i><i class="gold b"></i>' : '';
+    const back = V.back ? `<button class="back" data-act="go-back">${I.back}${esc(V.back.label || 'Назад')}</button>` : `<button class="back" data-act="go-shelf">${I.back}Полка</button>`;
+    let foot;
+    if (b.paper) foot = shelf ? `<button class="btn s" data-act="go-shelf">На полку</button><button class="btn p" data-act="up-text" data-id="${esc(b.id)}">Загрузить текст</button>`
+      : `<button class="btn s" data-act="w-done" data-id="${esc(b.id)}" data-k="${esc(workOf(b) || '')}">Уже прочитана</button><button class="btn p" data-act="up-text" data-id="${esc(b.id)}">Загрузить текст</button>`;
+    else foot = shelf ? `<button class="btn s" data-act="reread" data-id="${esc(b.id)}">${re ? 'Продолжить' : 'Читать снова'}</button><button class="btn p" data-act="go-shelf">На полку</button>`
+      : `<button class="btn s" data-act="go-shelf">На полку</button><button class="btn p" data-act="read" data-id="${esc(b.id)}">${b.pos && b.pos.pct > 0.01 ? 'Продолжить' : 'Начать читать'}</button>`;
+    const note = shelf ? 'Отзыва пока нет. Нажми на карандаш вверху, чтобы написать пару слов.' : sill ? 'Лежит на подоконнике и ждёт своего часа.' : 'Книга ещё читается.';
+    return `<div class="bhead">${back}<h1>${shelf ? esc(b.year || '') + ' · дочитано' : sill ? 'На подоконнике' : 'На тумбочке'}</h1><button class="ico" data-act="edit-book" data-id="${esc(b.id)}" aria-label="Изменить книгу">${I.edit}</button></div>
+    <div class="bwrap"><div class="pull"><div class="breathe"><button class="flipbtn" data-act="flip" aria-label="${V.flipped ? 'Показать обложку' : 'Перевернуть книгу'}"><div class="flip${V.flipped ? ' on' : ''}" style="--T:${T}px">
+      <div class="face front" style="background-color:${esc(b.color)}">${coverDeco(b)}${gold}${q ? '<i class="rib"></i>' : ''}<div class="ft"><b ${fitT(b.title, 26)}>${esc(b.title)}</b><span>${esc(b.author)}</span></div></div>
       <div class="face backf" style="background:${esc(b.color)}"><div class="review"><div class="rt"><span class="k">Моя оценка</span><span class="dots" role="img" aria-label="${b.rating || 0} из 5">${dots}</span></div>
-        <p class="${b.review ? '' : 'ph'}">${b.review ? esc(b.review) : shelf ? 'Отзыва пока нет. Нажми на карандаш вверху, чтобы написать пару слов.' : 'Книга ещё читается.'}</p>
-        <div class="d">${b.finished ? 'Дочитано ' + dayText(b.finished, true) + ((b.reads || 0) > 1 && b.last ? '<br>Перечитано ' + dayText(b.last, true) + ' · прочитана ' + b.reads + ' ' + pl(b.reads, 'раз', 'раза', 'раз') : '') + (re ? '<br>Сейчас перечитываю · ' + pctOf(b) + '%' : '') : 'Начато ' + dayText(b.started || b.added, true)}${(b.minutes || 0) > 0 ? '<br>' + waxLine(b.minutes).replace('свеча', 'Свеча') : ''}</div></div>
+        <p class="${b.review ? '' : 'ph'}">${b.review ? esc(b.review) : note}</p>
+        <div class="d">${b.finished ? (b.paper ? 'Прочитана ' : 'Дочитано ') + dayText(b.finished, true) + ((b.reads || 0) > 1 && b.last ? '<br>Перечитано ' + dayText(b.last, true) + ' · прочитана ' + b.reads + ' ' + pl(b.reads, 'раз', 'раза', 'раз') : '') + (re ? '<br>Сейчас перечитываю · ' + pctOf(b) + '%' : '') : sill ? 'На подоконнике с ' + dayText(b.added, true) : 'Начато ' + dayText(b.started || b.added, true)}${(b.minutes || 0) > 0 ? '<br>' + waxLine(b.minutes).replace('свеча', 'Свеча') : ''}</div></div>
         <div class="lib">${stampHTML(74)}<span>${sign}</span></div></div>
+      <div class="face spn" aria-hidden="true" style="background:${esc(b.color)}"><i class="mk ${esc(b.mark)}"></i>${gold}<span class="st" style="font-size:${Math.min(13, Math.max(8, Math.round(T * 0.5)))}px">${esc(b.title)}</span></div>
+      <div class="face edg r" aria-hidden="true"></div><div class="face edg t" aria-hidden="true"></div><div class="face edg b" aria-hidden="true"></div>
     </div></button></div><div class="shade" aria-hidden="true"></div></div>
-    <div class="bmeta"><span>${V.flipped ? 'Нажми ещё раз, чтобы вернуть обложку' : 'Нажми на книгу, чтобы перевернуть'}</span><small>${num(b.pages)} стр. · ${q} ${pl(q, 'цитата', 'цитаты', 'цитат')} · ${shelf ? '+' : ''}${cmText(cmOf(b.pages))} см${shelf ? ' к стопке' : ' толщина'}</small></div></div>
-    <div class="bfoot btns">${shelf ? `<button class="btn s" data-act="reread" data-id="${esc(b.id)}">${re ? 'Продолжить' : 'Читать снова'}</button><button class="btn p" data-act="go-shelf">На полку</button>` : `<button class="btn s" data-act="go-shelf">На полку</button><button class="btn p" data-act="read" data-id="${esc(b.id)}">${b.pos && b.pos.pct > 0.01 ? 'Продолжить' : 'Начать читать'}</button>`}</div>`;
+    <div class="bmeta"><span>${V.flipped ? 'Нажми ещё раз, чтобы вернуть обложку' : 'Нажми на книгу, чтобы перевернуть'}</span><small>${num(b.pages)} стр. · ${b.paper ? 'без текста' : q + ' ' + pl(q, 'цитата', 'цитаты', 'цитат')} · ${shelf ? '+' : ''}${cmText(cmOf(b.pages))} см${shelf ? ' к стопке' : ' толщина'}</small></div></div>
+    <div class="bfoot btns">${foot}</div>`;
   }
 
   // ---------- цитаты ----------
@@ -368,12 +564,6 @@
       ${w.n ? `<div class="stubs" role="img" aria-label="Сгоревшие свечи: ${w.n}">${stub.repeat(Math.min(w.n, 30))}${w.n > 30 ? `<span>+${w.n - 30}</span>` : ''}</div>` : ''}
       <div class="dl"><span>свеча — 55 г парафина, горит около 8 часов</span></div>`;
   }
-  function badgesHTML() {
-    if (!classics) { loadClassics().then(() => { if (V.name === 'profile') render(); }); return ''; }
-    const bd = P().badges || {};
-    return `<div class="badges"><div class="shead"><b style="font-family:var(--tx);font-weight:800;font-size:14px">Значки</b><span>за прочитанные подборки</span></div>
-      <div class="bdg">${COLS.map((c) => { const st = colStat(c.k), on = badgeOn(c.k); return `<button class="bdgi" data-act="import-col" data-k="${c.k}">${badgeSVG(c, on, 64)}<b>${esc(c.t)}</b><small>${on ? (bd[c.k] ? 'получен ' + dayText(bd[c.k], true) : 'получен') : `${st.done} из ${st.all}`}</small></button>`; }).join('')}</div></div>`;
-  }
   function rProfile() {
     const p = P(), sh = shelfBooks(), qn = Store.marks().filter((m) => m.kind === 'q').length;
     const stack = sh.reduce((s, b) => s + cmOf(b.pages), 0);
@@ -389,11 +579,191 @@
         <div class="opt"><span>Чернила</span><div role="group" aria-label="Чернила">${Object.entries(INK).map(([k, v]) => `<button class="ink" data-act="ink" data-k="${k}" aria-label="${v[1]}" aria-pressed="${p.ink === k}"><i style="background:${v[0]};${p.ink === k ? `box-shadow:0 0 0 3px #F2EFE8,0 0 0 5px ${v[0]}` : ''}"></i></button>`).join('')}</div></div>
       </div>
       ${candlesHTML()}</div>
-      ${badgesHTML()}
+      ${casketHTML()}
       <div class="list"><button data-act="aa">Тема чтения<span>${(TH[p.theme] || TH.night).label} · ${p.size} пт · ${p.flowMode === 'scroll' ? 'прокрутка' : 'листание'} ›</span></button><button data-act="export">Экспорт цитат<span>${qn ? 'Markdown ›' : 'пока пусто'}</span></button><div>Синхронизация<span>${sync}</span></div></div>
       <p class="sub" style="text-align:center;padding:4px 10px 8px">Классика в приложении — тексты в общественном достоянии</p>
     </div>${tabs('profile')}`;
   }
+
+  // ---------- подборки: экраны ----------
+  // шкатулка для значков: дерево, бархат, латунные таблички
+  function casketHTML() {
+    const m = workMap(), cols = allCols(), bd = P().badges || {};
+    const n = cols.filter((c) => badgeOn(c.k, colStat(c, m))).length;
+    return `<div class="casket"><div class="cplate"><span>Шкатулка значков</span><small>${n} из ${cols.length}</small></div><div class="velvet">${cols.map((c, i) => {
+      const st = colStat(c, m), on = badgeOn(c.k, st);
+      return `<button class="slot${on ? ' on' : ''}" data-act="col-open" data-k="${esc(c.k)}" aria-label="${esc(c.t)}: ${on ? 'значок получен' + (bd[c.k] ? ' ' + dayText(bd[c.k], true) : '') : 'прочитано ' + st.done + ' из ' + st.all}"><span class="pw" style="transform:rotate(${on ? ((hash(c.k) % 13) - 6) : 0}deg)">${pinSVG(c.e, c.c, on, 58)}</span><span class="plq">${esc(c.t)}</span></button>`;
+    }).join('')}</div></div>`;
+  }
+  // мини-полка подборки: прочитанные — корешками, остальные — пунктиром
+  function colPeek(st) {
+    const items = st.list.slice(0, 16).map((id) => { const b = st.m.get(id), w = workById(id), h = 34 + (hash(id) % 4) * 3, wd = Math.round(5 + Math.min(cmOf(b ? b.pages : w.p || 200), 6) * 1.6); return b && isShelf(b) ? `<i style="width:${wd}px;height:${h}px;background:${esc(b.color)}"></i>` : `<i class="g" style="width:${wd}px;height:${h}px"></i>`; }).join('');
+    return `<div class="peek" aria-hidden="true">${items}</div>`;
+  }
+  function rCols() {
+    const m = workMap();
+    const card = (c) => {
+      const st = colStat(c, m), on = badgeOn(c.k, st);
+      return `<button class="colcard" data-act="col-open" data-k="${esc(c.k)}"><div class="cc1"><b>${esc(c.t)}</b><small>${esc(c.s || (c.own ? 'моя подборка' : ''))}</small></div>${colPeek(st)}<div class="cc2"><div class="colbar"><i style="width:${st.all ? Math.round(st.done / st.all * 100) : 0}%;background:${esc(c.c)}"></i></div><span>${on ? '✓ значок' : `${st.done} из ${st.all}`}</span></div></button>`;
+    };
+    const own = ownCols();
+    return `<div class="scr"><div class="top"><div><h1 class="h1">Подборки</h1><p class="sub">Прочитай подборку целиком — значок ляжет в шкатулку. Одна книга может быть сразу в нескольких подборках</p></div><button class="round" data-act="col-new" aria-label="Новая подборка">${I.plus}</button></div>
+      ${casketHTML()}
+      <div class="lab">Подборки</div><div class="colgrid">${CAT.cols.map(card).join('')}</div>
+      <div class="lab">Мои подборки</div>${own.length ? `<div class="colgrid">${own.map(card).join('')}</div>` : ''}
+      <button class="btn s" data-act="col-new">${own.length ? 'Ещё одна подборка' : 'Создать свою подборку'}</button>
+    </div>${tabs('cols')}`;
+  }
+  function colShelfHTML(books, empty) {
+    const W = shelfW();
+    if (!books.length) return `<div class="shelf"><div><div class="row" style="height:${Math.round(120 * spSc())}px;gap:4px">${[[22, 92], [30, 104], [18, 86], [26, 98]].map(([w, h]) => `<div class="ghost" aria-hidden="true" style="width:${w}px;height:${h}px"></div>`).join('')}<span class="sub" style="align-self:center;margin-left:12px">${esc(empty)}</span></div><div class="board"></div></div></div>`;
+    const rows = pack(books, W);
+    return `<div class="shelf">${rows.map((r, ri) => `<div><div class="row">${r.books.map((b) => spineHTML(b, b.id === ui.sel)).join('')}${ri === rows.length - 1 && r.used + 17 <= W ? '<div class="bookend"></div>' : ''}</div><div class="board"></div></div>`).join('<div style="height:12px"></div>')}</div>`;
+  }
+  function rCol() {
+    const c = colById(V.id);
+    if (!c) { V.name = 'cols'; return rCols(); }
+    const st = colStat(c), on = badgeOn(c.k, st), bd = (P().badges || {})[c.k];
+    const read = st.list.map((id) => st.m.get(id)).filter((b) => b && isShelf(b)).sort((a, b) => String(a.finished).localeCompare(String(b.finished)));
+    const rows = st.list.map((id) => {
+      const w = workById(id), b = st.m.get(id), done = b && isShelf(b);
+      const em = !b ? (w.cl ? 'Текст есть' : '') : done ? '✓ Прочитана' : b.status === 'sill' ? 'На подоконнике' : b.paper ? 'Без текста' : (pctOf(b) ? 'Читаю · ' + pctOf(b) + '%' : 'На тумбочке');
+      return `<button class="cl${done ? ' done' : ''}" data-act="work" data-k="${esc(id)}" data-c="${esc(c.k)}"><span class="sp${b ? '' : ' g'}" aria-hidden="true" style="${b ? 'background:' + esc(b.color) : ''}"></span><span><b>${esc(w.t)}</b><small>${esc([w.a, w.y, w.p ? '~' + num(w.p) + ' стр.' : ''].filter(Boolean).join(' · '))}</small></span><em>${em}</em></button>`;
+    }).join('');
+    return `<div class="bhead"><button class="back" data-act="tab" data-tab="cols">${I.back}Подборки</button><h1>${c.own ? 'Моя подборка' : 'Подборка'}</h1>${c.own ? `<button class="ico" data-act="col-edit" data-k="${esc(c.k)}" aria-label="Изменить подборку">${I.edit}</button>` : '<span style="width:44px"></span>'}</div>
+      <div class="scr" style="padding-top:12px"><div class="colhero"><span class="pw">${pinSVG(c.e, c.c, on, 92, on ? 'big' : '')}</span><div><h2>${esc(c.t)}</h2><p class="sub">${esc(c.s || '')}</p><p class="cst">${on ? `Значок получен${bd ? ' ' + dayText(bd, true) : ''}` : st.all ? `Прочитано ${st.done} из ${st.all}` : 'Пока пусто'}</p></div></div>
+      <div class="colbar" aria-hidden="true"><i style="width:${st.all ? Math.round(st.done / st.all * 100) : 0}%;background:${esc(c.c)}"></i></div>
+      <div class="shead"><b>Полка подборки</b><span>${read.length ? metaOf(read) : ''}</span></div>${colShelfHTML(read, 'Прочитанные книги встанут сюда')}
+      <div class="shead"><b>Книги</b><span>${st.all} ${pl(st.all, 'книга', 'книги', 'книг')}</span></div><p class="sub" style="margin-top:-10px">Нажми на книгу, чтобы отметить прочитанной, отложить на подоконник или связать со своим файлом</p>
+      <div class="cls">${rows || '<div class="sub">Добавь первые книги — свои или из каталога</div>'}</div>
+      ${c.own ? `<button class="btn s" data-act="col-add" data-k="${esc(c.k)}">Добавить книги</button>` : ''}
+    </div>${tabs('cols')}`;
+  }
+  // лист произведения: отметить прочитанной, на подоконник, связать с файлом
+  function workSheet(id, k) {
+    const w = workById(id); if (!w) return;
+    const b = workMap().get(id), cols = colsOfWork(id), c = colById(k);
+    const state = !b ? '' : isShelf(b) ? `Прочитана${b.finished ? ' ' + dayText(b.finished, true) : ''}${b.paper ? ' · без текста' : ''}` : b.status === 'sill' ? 'Лежит на подоконнике' : b.paper ? 'Без текста' : `На тумбочке · ${pctOf(b)}%`;
+    let btn = '';
+    if (b) {
+      btn += `<button class="btn p sm" data-act="open-book-s" data-id="${esc(b.id)}">Открыть книгу</button>`;
+      if (!isShelf(b)) btn += `<button class="btn s sm" data-act="w-done" data-k="${esc(id)}">Уже прочитана — на полку</button>`;
+      if (!isShelf(b) && b.status !== 'sill' && !(b.pos && b.pos.pct > 0.01)) btn += `<button class="btn s sm" data-act="w-sill" data-k="${esc(id)}">Отложить на подоконник</button>`;
+      if (b.paper) btn += `<button class="btn s sm" data-act="up-text" data-id="${esc(b.id)}">Загрузить текст книги</button><button class="btn s sm" data-act="w-link" data-k="${esc(id)}">Связать с моей книгой</button>`;
+    } else {
+      if (w.cl) btn += `<button class="btn p sm" data-act="classic" data-k="${esc(w.cl)}">Взять текст бесплатно</button>`;
+      btn += `<button class="btn ${w.cl ? 's' : 'p'} sm" data-act="w-done" data-k="${esc(id)}">Уже прочитана — на полку</button><button class="btn s sm" data-act="w-sill" data-k="${esc(id)}">Хочу прочитать — на подоконник</button><button class="btn s sm" data-act="w-link" data-k="${esc(id)}">Связать с моей книгой</button>`;
+    }
+    if (c && c.own) btn += `<button class="btn s sm danger" data-act="w-rm" data-k="${esc(id)}" data-c="${esc(c.k)}">Убрать из подборки</button>`;
+    sheet(`<h2>${esc(w.t)}</h2><p class="sub">${esc([w.a, w.y, w.p ? '~' + num(w.p) + ' стр.' : ''].filter(Boolean).join(' · '))}</p>
+      ${state ? `<div class="wstate">${esc(state)}</div>` : ''}
+      ${cols.length ? `<div class="wcols">${cols.map((x) => `<span class="chip">${esc(x.t)}</span>`).join('')}</div>` : ''}
+      <div class="col">${btn}</div>`, 'Книга из подборки');
+  }
+  function doneSheet(wid, bid) {
+    const b = bid ? Store.book(bid) : workMap().get(wid), w = workById(wid) || (b && { t: b.title, p: b.pages });
+    if (!w) return;
+    sheet(`<h2>Уже прочитана</h2><p class="sub">${esc(w.t)}</p>
+      <label class="fld">Когда дочитал<input id="wd-d" type="date" value="${today()}" max="${today()}"></label>
+      <label class="fld">Страниц<input id="wd-p" type="number" inputmode="numeric" min="1" max="9999" value="${Math.round((b && b.pages) || w.p || 200)}"></label>
+      <p class="sub" style="margin-top:0">Книга встанет на полку в нужный месяц. Текст можно загрузить потом — или не загружать вовсе</p>
+      <button class="btn p sm" data-act="wd-save" data-k="${esc(wid || '')}" data-id="${esc(b ? b.id : '')}">Поставить на полку</button>`, 'Уже прочитана');
+  }
+  // выбрать свою книгу для произведения
+  function linkSheet(wid) {
+    const w = workById(wid); if (!w) return;
+    const list = Store.books().filter((b) => !b.paper && workOf(b) !== wid).sort((a, b) => (b.opened || b.addedAt || 0) - (a.opened || a.addedAt || 0));
+    sheet(`<h2>Связать с моей книгой</h2><p class="sub">«${esc(w.t)}» — выбери загруженную книгу. Отметка «прочитана» перейдёт на неё</p>
+      <div class="cls">${list.length ? list.map((b) => { const ow = workById(workOf(b)); return `<button class="cl" data-act="w-linkto" data-k="${esc(wid)}" data-id="${esc(b.id)}"><span class="sp" style="background:${esc(b.color)}"></span><span><b>${esc(b.title)}</b><small>${esc([b.author, ow && normT(ow.t) !== normT(b.title) ? 'сейчас: ' + ow.t : ''].filter(Boolean).join(' · '))}</small></span><em>Связать</em></button>`; }).join('') : '<div class="sub">Загруженных книг пока нет. Добавь файл — и он сам найдёт своё место в подборках, если название совпадёт</div>'}</div>
+      <button class="btn s sm" data-act="up-new" data-k="${esc(wid)}">Загрузить файл этой книги</button>`, 'Связать');
+  }
+  // выбрать произведение для своей книги (из правки книги)
+  function workPickSheet(bid, q = '') {
+    const b = Store.book(bid); if (!b) return;
+    sheet(`<h2>Книга в подборках</h2><p class="sub">Найди её в каталоге — и она засчитается всем подборкам, где есть</p>
+      <input class="srch" id="wp-q" type="search" placeholder="Название или автор" value="${esc(q)}" autocomplete="off" data-id="${esc(bid)}">
+      <div class="cls" id="wp-list">${workPickList(bid, q)}</div>
+      ${workOf(b) ? `<button class="btn s sm" data-act="wp-none" data-id="${esc(bid)}">Ни с чем не связывать</button>` : ''}`, 'Найти в каталоге');
+  }
+  function workPickList(bid, q) {
+    const nq = normT(q), b = Store.book(bid);
+    const ws = Object.values(CAT.works).concat(Object.values(P().works || {}));
+    const auto = b && matchWork(b.title, b.author);
+    const list = (nq ? ws.filter((w) => normT(w.t + ' ' + w.a).includes(nq)) : ws.filter((w) => w.id === auto).concat(ws.filter((w) => w.id !== auto))).slice(0, 40);
+    return list.map((w) => `<button class="cl" data-act="wp-pick" data-k="${esc(w.id)}" data-id="${esc(bid)}"><span class="sp g"></span><span><b>${esc(w.t)}</b><small>${esc([w.a, colsOfWork(w.id).map((c) => c.t).join(', ')].filter(Boolean).join(' · '))}</small></span><em>${workOf(b) === w.id ? '✓' : 'Это она'}</em></button>`).join('') || '<div class="sub">Ничего не нашлось</div>';
+  }
+  function colEditSheet(k) {
+    const c = k ? (P().cols || []).find((x) => x.k === k) : null;
+    EB.ce = { k: c ? c.k : null, e: c ? c.e : OWN_E[(P().cols || []).length % OWN_E.length], c: c ? c.c : OWN_C[(P().cols || []).length % OWN_C.length], armed: false };
+    sheet(`<h2>${c ? 'Подборка' : 'Новая подборка'}</h2>
+      <label class="fld">Название<input id="ce-t" value="${esc(c ? c.t : '')}" maxlength="40" placeholder="Например, «Книги про море»" autocomplete="off"></label>
+      <label class="fld">Пара слов<input id="ce-s" value="${esc(c ? c.s || '' : '')}" maxlength="80" placeholder="Необязательно" autocomplete="off"></label>
+      <div class="flab">Значок<div class="pinpick" role="group" aria-label="Значок">${OWN_E.map((e) => `<button data-act="ce-e" data-k="${e}" aria-label="${PIN[e].n}" aria-pressed="${e === EB.ce.e}">${pinSVG(e, EB.ce.c, true, 40)}</button>`).join('')}</div></div>
+      <div class="opt"><span>Эмаль</span><div class="swatches" role="group" aria-label="Цвет эмали">${OWN_C.map((x) => `<button data-act="ce-c" data-k="${x}" aria-label="Цвет ${x}" aria-pressed="${x === EB.ce.c}" style="background:${x}"></button>`).join('')}</div></div>
+      <button class="btn p sm" data-act="ce-save">${c ? 'Сохранить' : 'Создать'}</button>
+      ${c ? '<button class="btn s sm danger" data-act="ce-del">Удалить подборку</button>' : ''}`, 'Подборка');
+  }
+  function colAddSheet(k, q = '') {
+    const c = colById(k); if (!c) return;
+    const mine = Store.books().filter((b) => !c.w.includes(workOf(b))).sort((a, b) => (b.opened || b.addedAt || 0) - (a.opened || a.addedAt || 0));
+    sheet(`<h2>Добавить в «${esc(c.t)}»</h2>
+      <div class="lab">Мои книги</div><div class="cls">${mine.length ? mine.map((b) => `<button class="cl" data-act="ca-book" data-k="${esc(k)}" data-id="${esc(b.id)}"><span class="sp" style="background:${esc(b.color)}"></span><span><b>${esc(b.title)}</b><small>${esc(b.author || '')}</small></span><em>Добавить</em></button>`).join('') : '<div class="sub">Все твои книги уже здесь</div>'}</div>
+      <div class="lab">Из каталога</div><input class="srch" id="ca-q" type="search" placeholder="Название или автор" value="${esc(q)}" autocomplete="off" data-k="${esc(k)}"><div class="cls" id="ca-list">${colAddList(k, q)}</div>
+      <div class="lab">Своя книга — просто название</div><div class="edit2"><input id="ca-t" placeholder="Название" maxlength="120" autocomplete="off"><input id="ca-a" placeholder="Автор" maxlength="80" autocomplete="off"></div>
+      <button class="btn s sm" data-act="ca-free" data-k="${esc(k)}">Добавить по названию</button>`, 'Добавить книги');
+  }
+  function colAddList(k, q) {
+    const c = colById(k), nq = normT(q); if (!c || !nq) return '';
+    return Object.values(CAT.works).filter((w) => !c.w.includes(w.id) && normT(w.t + ' ' + w.a).includes(nq)).slice(0, 20).map((w) => `<button class="cl" data-act="ca-work" data-k="${esc(k)}" data-id="${esc(w.id)}"><span class="sp g"></span><span><b>${esc(w.t)}</b><small>${esc(w.a)}</small></span><em>Добавить</em></button>`).join('') || '<div class="sub">В каталоге такой нет — добавь по названию ниже</div>';
+  }
+  function pinSheet(keys) {
+    const cs = keys.map(colById).filter(Boolean); if (!cs.length) return;
+    sheet(`<div class="pinwin">${cs.map((c) => `<span class="pw">${pinSVG(c.e, c.c, true, 112, 'big')}</span>`).join('')}</div><h2 style="text-align:center">${cs.length > 1 ? 'Новые значки' : 'Новый значок'}</h2><p class="sub" style="text-align:center;margin-top:-6px">${cs.length > 1 ? 'Подборки' : 'Подборка'} ${cs.map((c) => '«' + esc(c.t) + '»').join(' и ')} ${cs.length > 1 ? 'прочитаны' : 'прочитана'} целиком. ${cs.length > 1 ? 'Значки уже' : 'Значок уже'} в шкатулке</p>
+      <button class="btn p sm" data-act="tab" data-tab="cols">Открыть шкатулку</button>`, 'Новый значок');
+  }
+
+  // ---------- подоконник ----------
+  function sillHTML(list) {
+    const hr = new Date().getHours(), sky = hr >= 21 || hr < 6 ? 'night' : hr >= 18 ? 'eve' : 'day';
+    const stacks = []; for (let i = 0; i < list.length; i += 5) stacks.push(list.slice(i, i + 5));
+    const sc = spSc();
+    const lying = (b, i) => { const len = Math.round(spH(b) * 0.86), th = Math.max(10, Math.round(spW(b.pages) * 0.82)), dx = ((hash(b.id) % 9) - 4) * sc; return `<button class="lb" data-act="open-book" data-id="${esc(b.id)}" aria-label="${esc(b.title)}, на подоконнике" style="width:${len}px;height:${th}px;background:${esc(b.color)};transform:translateX(${dx}px) rotate(${((hash(b.id + 'r') % 5) - 2) * 0.6}deg)"><i class="mk ${esc(b.mark)}"></i>${quotesOf(b.id).length ? '<i class="rib"></i>' : ''}<span style="font-size:${th >= 22 ? 10.5 : 9}px">${esc(b.title)}</span></button>`; };
+    return `<div class="sill"><div class="shead"><b>Подоконник</b><span>${list.length} ${pl(list.length, 'книга ждёт', 'книги ждут', 'книг ждут')} своего часа</span></div>
+      <div class="win ${sky}" aria-hidden="true"><i class="sun"></i><i class="cl1"></i><i class="cl2"></i><i class="pane"></i></div>
+      <div class="ledge"><div class="stacks">${stacks.map((s) => `<div class="stk">${s.map(lying).join('')}</div>`).join('')}<svg class="cactus" aria-hidden="true" width="34" height="46" viewBox="0 0 34 46"><path d="M15 30V10a3.5 3.5 0 0 1 7 0v20Z" fill="#7FBF9A"/><path d="M15 22H11a3 3 0 0 1-3-3v-5a2.5 2.5 0 0 1 5 0v4h2ZM22 18h3V13a2.5 2.5 0 0 1 5 0v6a3 3 0 0 1-3 3h-5Z" fill="#94D1AE"/><circle cx="18.5" cy="7" r="2.2" fill="#F2B8D2"/><path d="M8 30H29L27 46H10Z" fill="#E59A7E"/><rect x="6.5" y="28" width="24" height="5" rx="1.5" fill="#F0B095"/></svg></div><div class="sb"></div></div></div>`;
+  }
+
+  // ---------- предметы между месяцами ----------
+  const MON1 = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+  const jar = (fill) => `<path d="M8 44H22L21 58H9Z" fill="${fill || 'rgba(210,230,240,.35)'}" stroke="rgba(255,255,255,.35)" stroke-width="1"/>`;
+  const MOBJ = [
+    // январь — снеговик
+    '<circle cx="15" cy="49" r="9" fill="#F2EFE8"/><circle cx="15" cy="34" r="6.5" fill="#F2EFE8"/><circle cx="15" cy="23" r="5" fill="#F2EFE8"/><path d="M15 23l5 1.2-5 1.2z" fill="#E59A7E"/><circle cx="13.2" cy="21.6" r=".8" fill="#1E2230"/><circle cx="16.6" cy="21.6" r=".8" fill="#1E2230"/><path d="M10 18.5h10v-2.2h-2v-5.3h-6v5.3h-2z" fill="#3D4152"/><path d="M10 29.5h10v2.4h-10z" fill="#D9534F"/><path d="M17 31v6h2.6v-6z" fill="#D9534F"/><circle cx="15" cy="34" r=".8" fill="#3D4152"/><circle cx="15" cy="47" r=".9" fill="#3D4152"/><circle cx="15" cy="52" r=".9" fill="#3D4152"/>',
+    // февраль — кружка чая
+    '<path d="M6 38h16v13a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z" fill="#A9CBEA"/><path d="M22 41h2.5a3.5 3.5 0 0 1 0 7H22v-2.4h2.4a1.1 1.1 0 0 0 0-2.2H22z" fill="#A9CBEA"/><path d="M6 43h16" stroke="#F2EFE8" stroke-width="1.6"/><path d="M11 33c-2-3 2-4 0-8M17 33c-2-3 2-4 0-8" stroke="#C9CDD8" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M2 58h26" stroke="#C9C2B4" stroke-width="2" stroke-linecap="round"/>',
+    // март — мимоза в стакане
+    jar() + '<path d="M15 45C14 34 12 28 8 22M15 45C16 34 19 27 23 20M15 45V18" stroke="#6AAE88" stroke-width="1.3" fill="none"/>' + [[8, 21], [6, 25], [11, 24], [23, 19], [25, 23], [20, 22], [15, 17], [13, 14], [17, 13], [18, 26], [10, 28], [21, 30]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.1" fill="#F3D58C"/>`).join(''),
+    // апрель — тюльпаны
+    jar() + '<path d="M11 45C11 34 9 28 9 24M19 45C19 34 21 28 21 22M15 45V30" stroke="#6AAE88" stroke-width="1.5" fill="none"/><path d="M15 36c3-4 7-3 8-1-2 1-5 2-8 1z" fill="#7FBF9A"/><path d="M5 18c0 5 2 8 4 8s4-3 4-8l-2 2-2-3-2 3z" fill="#F2B8D2"/><path d="M17 15c0 5 2 8 4 8s4-3 4-8l-2 2-2-3-2 3z" fill="#E59A7E"/><path d="M11 23c0 5 2 8 4 8s4-3 4-8l-2 2-2-3-2 3z" fill="#F4B6A6"/>',
+    // май — сирень
+    jar() + '<path d="M15 45V26M15 40C12 34 9 32 7 31M15 38C18 33 21 31 24 30" stroke="#6AAE88" stroke-width="1.3" fill="none"/><path d="M8 30c-3-3 1-6 3-3 4-1 4 4 1 5" fill="#94D1AE"/>' + [[15, 14], [13, 17], [17, 17], [12, 21], [15, 20], [18, 21], [14, 24], [17, 24], [15, 27], [11, 25], [19, 26], [16, 11]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="2.3" fill="${i % 3 ? '#C9B8F0' : '#B39DDB'}"/>`).join(''),
+    // июнь — ромашки
+    jar() + '<path d="M10 45C10 36 8 30 7 26M20 45C20 36 22 30 23 25M15 45V22" stroke="#6AAE88" stroke-width="1.3" fill="none"/>' + [[7, 25, 1], [23, 24, 0.9], [15, 20, 1.1]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})">${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<ellipse cx="0" cy="-3.6" rx="1.4" ry="2.8" transform="rotate(${a})" fill="#F2EFE8"/>`).join('')}<circle r="1.8" fill="#F3D58C"/></g>`).join(''),
+    // июль — васильки
+    jar() + '<path d="M10 45C10 36 8 30 7 27M20 45C20 36 22 31 23 27M15 45V22" stroke="#6AAE88" stroke-width="1.2" fill="none"/>' + [[7, 25], [23, 25], [15, 20]].map(([x, y]) => `<g transform="translate(${x} ${y})">${[0, 51, 103, 154, 206, 257, 309].map((a) => `<path d="M0 0L-1.4 -4.5L0 -3.4L1.4 -4.5Z" transform="rotate(${a})" fill="#6F8FD8"/>`).join('')}<circle r="1.3" fill="#3B5BA5"/></g>`).join(''),
+    // август — подсолнух в горшке
+    '<path d="M15 47V24" stroke="#6AAE88" stroke-width="1.8"/><path d="M15 38c-4-4-8-3-9-1 3 2 6 2 9 1zM15 33c4-4 8-3 9-1-3 2-6 2-9 1z" fill="#7FBF9A"/>' + Array.from({ length: 12 }, (_, i) => `<ellipse cx="15" cy="13" rx="1.7" ry="3.6" transform="rotate(${i * 30} 15 19)" fill="#F3C640"/>`).join('') + '<circle cx="15" cy="19" r="3.8" fill="#6B4A2B"/><path d="M8 46H22L20 58H10Z" fill="#E59A7E"/><rect x="7" y="44.5" width="16" height="3.5" rx="1" fill="#F0B095"/>',
+    // сентябрь — яблоко
+    '<path d="M15 41c-2-2-8-3-10 3-2 6 2 14 6 14 2 0 3-1 4-1s2 1 4 1c4 0 8-8 6-14-2-6-8-5-10-3z" fill="#E07A6A"/><path d="M15 41c0-3 1-5 3-7" stroke="#6B4A2B" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M17 37c3-3 7-2 8 0-3 2-6 2-8 0z" fill="#7FBF9A"/><path d="M8 46c0-2 1-3 2-4" stroke="rgba(255,255,255,.45)" stroke-width="1.4" fill="none" stroke-linecap="round"/>',
+    // октябрь — тыква
+    '<ellipse cx="9.5" cy="50" rx="6" ry="8" fill="#E8964E"/><ellipse cx="20.5" cy="50" rx="6" ry="8" fill="#E8964E"/><ellipse cx="15" cy="50" rx="6" ry="8.6" fill="#F0A85E"/><path d="M15 42c0-3 1-5 3-6" stroke="#6B7A4A" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M18 39c3-1 5 1 5 3" stroke="#7FBF9A" stroke-width="1.2" fill="none"/>',
+    // ноябрь — рябина
+    jar() + '<path d="M15 45V20M15 34C11 30 8 26 7 22M15 30C19 26 22 22 24 20" stroke="#8A6A4A" stroke-width="1.2" fill="none"/>' + [[6, 21], [8, 19], [5, 18], [9, 23], [23, 19], [25, 21], [22, 17], [24, 16], [15, 19], [13, 17], [17, 17], [15, 15]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.7" fill="#D9534F"/>`).join('') + '<path d="M11 28c-3-1-4-3-3-5 2 0 3 2 3 5zM19 25c3-1 4-3 3-5-2 0-3 2-3 5z" fill="#7FBF9A"/>',
+    // декабрь — ёлочка
+    '<path d="M15 12L22 24H18.5L24 34H20L26 45H4L10 34H6L11.5 24H8Z" fill="#6AAE88"/><path d="M15 8.5l1 2.2 2.3.2-1.8 1.5.6 2.3-2.1-1.3-2.1 1.3.6-2.3-1.8-1.5 2.3-.2z" fill="#F3D58C"/><circle cx="12" cy="29" r="1.3" fill="#D9534F"/><circle cx="18" cy="38" r="1.3" fill="#F3D58C"/><circle cx="11" cy="41" r="1.3" fill="#A9CBEA"/><circle cx="17" cy="21" r="1.1" fill="#F2B8D2"/><path d="M12 45h6v6h-6z" fill="#8A6A4A"/><path d="M8 51H22L20.5 58H9.5Z" fill="#E59A7E"/>'
+  ];
+  const mobjW = () => Math.round(28 * spSc());
+  const mobjHTML = (m, y) => `<button class="mobj" data-act="mobj" data-k="${m}" data-y="${y}" aria-label="${MON1[m]}" style="width:${mobjW()}px"><svg aria-hidden="true" width="${mobjW()}" height="${Math.round(56 * spSc())}" viewBox="0 2 30 56">${MOBJ[m]}</svg></button>`;
 
   // ---------- импорт ----------
   async function loadClassics() {
@@ -407,37 +777,36 @@
     if (s.stage === 'parse') return `<div class="scr" style="gap:20px">${head}<div class="making"><div class="bigcover grow" style="background:#2C3248"></div><div class="sub" style="font-size:14px">Читаю файл <span id="impp">${s.p ? Math.round(s.p * 100) + '%' : ''}</span><span class="dotsa">…</span></div><div class="sub">${esc(s.name || '')}</div></div></div>`;
     const b = s.id && Store.book(s.id);
     if ((s.stage === 'making' || s.stage === 'done') && b) {
-      const mk = `<i class="cmk ${esc(b.mark)}${s.stage === 'making' ? ' drawm' : ''}"></i>`;
-      const cover = `<div class="bigcover${s.stage === 'making' ? ' grow' : ''}" id="bigc" style="background-color:${esc(b.color)}">${coverDeco(b)}${mk}<div class="ft"><b class="${s.stage === 'making' ? 't1' : ''}" id="bc-t" ${fitT(b.title, 22)}>${esc(b.title)}</b><span class="${s.stage === 'making' ? 't2' : ''}" id="bc-a">${esc(b.author)}</span></div></div>`;
+      const cover = `<div class="bigcover${s.stage === 'making' ? ' grow' : ''}" id="bigc" style="background-color:${esc(b.color)}">${coverDeco(b)}<div class="ft"><b class="${s.stage === 'making' ? 't1' : ''}" id="bc-t" ${fitT(b.title, 22)}>${esc(b.title)}</b><span class="${s.stage === 'making' ? 't2' : ''}" id="bc-a">${esc(b.author)}</span></div></div>`;
       if (s.stage === 'making') return `<div class="scr" style="gap:20px">${head}<div class="making">${cover}<div class="sub" style="font-size:14px">Собираю обложку<span class="dotsa">…</span></div></div></div>`;
       return `<div class="scr" style="gap:18px">${head}<div class="pair">${cover}<div class="spv"><div class="s" id="bigs" style="background:${esc(b.color)}"><i class="mk ${esc(b.mark)}"></i></div><i></i><span>корешок<br>${num(b.pages)} стр.</span></div></div>
-        <div class="col"><div class="sub" style="text-align:center">Нравится обложка? Её можно перебрать</div><div class="btns"><button class="btn s sm" data-act="imp-color">Другой цвет</button><button class="btn s sm" data-act="imp-mark">Другой знак</button><button class="btn s sm" data-act="imp-art">Другой узор</button></div></div>
+        <div class="col"><div class="sub" style="text-align:center">Нравится обложка? Её можно перебрать</div><div class="btns"><button class="btn s sm" data-act="imp-color">Цвет</button><button class="btn s sm" data-act="imp-art">Узор</button><button class="btn s sm" data-act="imp-mark">Знак</button></div></div>
         <div class="edit2"><input id="imp-t" value="${esc(b.title)}" aria-label="Название" placeholder="Название"><input id="imp-a" value="${esc(b.author)}" aria-label="Автор" placeholder="Автор"></div>
-        <div class="btns"><button class="btn s" data-act="imp-stand">На тумбочку</button><button class="btn p" data-act="read" data-id="${esc(b.id)}">Начать читать</button></div></div>`;
+        ${colsOfWork(workOf(b)).length ? `<div class="linked">${pinSVG(colsOfWork(workOf(b))[0].e, colsOfWork(workOf(b))[0].c, true, 26)}<span>Книга нашлась в подборках: ${colsOfWork(workOf(b)).map((c) => esc(c.t)).join(', ')}</span></div>` : ''}
+        <div class="col"><div class="btns"><button class="btn s sm" data-act="imp-sill" data-id="${esc(b.id)}">На подоконник</button><button class="btn s sm" data-act="imp-stand">На тумбочку</button></div><button class="btn p" data-act="read" data-id="${esc(b.id)}">Начать читать</button></div></div>`;
     }
     if (!classics) loadClassics().then(() => { if (V.name === 'import') render(); });
     let cl = '';
     if (classics) {
-      const col = COLS.find((c) => c.k === ui.col) || COLS[0], st = colStat(col.k), on = badgeOn(col.k);
-      cl = `<div class="colsel" role="group" aria-label="Подборки">${COLS.map((c) => { const s2 = colStat(c.k); return `<button class="colc" data-act="col" data-k="${c.k}" aria-pressed="${c.k === col.k}">${badgeSVG(c, badgeOn(c.k), 38)}<b>${esc(c.t)}</b><small>${s2.done} из ${s2.all}</small></button>`; }).join('')}</div>
-        <div class="colhead"><div><b>${esc(col.t)}</b><small>${esc(col.s)}</small></div><span>${on ? 'Значок получен' : `прочитано ${st.done} из ${st.all}`}</span></div>
-        <div class="colbar" aria-hidden="true"><i style="width:${st.all ? Math.round(st.done / st.all * 100) : 0}%;background:${col.c}"></i></div>
-        ${on ? '' : `<div class="sub" style="margin:-2px 0 4px">Дочитай все книги подборки — на профиле появится значок</div>`}` +
-        st.list.map((c) => {
-          const b = st.by.get(c.id), pages = Math.max(1, Math.round(c.chars / 1800)), done = b && (b.reads || 0) > 0;
-          const em = !b ? 'Добавить' : done ? 'Прочитана' : isShelf(b) ? 'На полке' : pctOf(b) ? pctOf(b) + '%' : 'На тумбочке';
-          return `<button class="cl${done ? ' done' : ''}" ${b ? `data-act="open-book" data-id="${esc(b.id)}"` : `data-act="classic" data-k="${esc(c.id)}"`}><span class="sp" aria-hidden="true" style="background:${esc(b ? b.color : COLORS[hash(c.title + c.author) % 7])}"></span><span><b>${esc(c.title)}</b><small>${esc(c.author)}${c.year ? ' · ' + c.year : ''} · ${num(pages)} стр.</small></span><em>${done ? '✓ ' : ''}${em}</em></button>`;
-        }).join('');
+      const by = new Map(Store.books().filter((b) => b.classic).map((b) => [b.classic, b]));
+      const ru = (CAT.cols[0] ? CAT.cols[0].w : []).map(workById).filter((w) => w && w.cl).map((w) => classics.find((c) => c.id === w.cl)).filter(Boolean);
+      cl = ru.map((c) => {
+        const b = by.get(c.id), pages = Math.max(1, Math.round(c.chars / 1800)), done = b && (b.reads || 0) > 0;
+        const em = !b ? 'Добавить' : done ? 'Прочитана' : isShelf(b) ? 'На полке' : b.status === 'sill' ? 'На подоконнике' : pctOf(b) ? pctOf(b) + '%' : 'На тумбочке';
+        return `<button class="cl${done ? ' done' : ''}" ${b ? `data-act="open-book" data-id="${esc(b.id)}"` : `data-act="classic" data-k="${esc(c.id)}"`}><span class="sp" aria-hidden="true" style="background:${esc(b ? b.color : COLORS[hash(c.title + c.author) % NC])}"></span><span><b>${esc(c.title)}</b><small>${esc(c.author)}${c.year ? ' · ' + c.year : ''} · ${num(pages)} стр.</small></span><em>${done ? '✓ ' : ''}${em}</em></button>`;
+      }).join('');
     }
+    const ncol = allCols().length;
     return `<div class="scr" style="gap:22px">${head}
       ${s.err ? `<div class="err" role="alert">${esc(s.err)}</div>` : ''}
       <button class="drop" data-act="pick-file">${I.upload}<b>Выбрать файл</b><span>EPUB · FB2 · TXT · PDF — или перетащи сюда</span></button>
-      <div class="cls" id="classics"><div class="lab" style="margin-bottom:6px">Бесплатная классика · подборки</div>${classics ? cl : '<div class="sub">Загружаю список…</div>'}</div>
+      <button class="colink" data-act="tab" data-tab="cols"><span class="pmini">${pinSVG('feather', '#A8473A', true, 34)}</span><span><b>Подборки и значки</b><small>${ncol} ${pl(ncol, 'подборка', 'подборки', 'подборок')} · отмечай прочитанное даже без файла</small></span>${I.fwd}</button>
+      <div class="cls" id="classics"><div class="lab" style="margin-bottom:6px">Бесплатная классика</div>${classics ? cl : '<div class="sub">Загружаю список…</div>'}</div>
       <p class="sub">Файлы читаются прямо здесь. Текст книги хранится ${Store.S.mode === 'cloud' ? 'в облаке Claude, вместе с твоей полкой' : 'на этом устройстве'}.</p></div>`;
   }
   function newBook(meta) {
     const h = hash(meta.title + '|' + meta.author);
-    return { id: newId('b'), title: meta.title, author: meta.author || '', chars: meta.chars, pages: Math.max(1, Math.round(meta.chars / 1800)), color: COLORS[h % 7], mark: MARKS[(h >>> 4) % MARKS.length], art: (h >>> 9) % ARTS, status: 'night', added: today(), addedAt: Date.now(), started: null, finished: null, year: null, reads: 0, rating: 0, review: '', pos: { c: 0, i: 0, pct: 0 }, minutes: 0, lastDay: '', dayMin: 0, asset: null, fmt: meta.fmt || 'txt', classic: meta.classic || null, opened: Date.now() };
+    return { id: newId('b'), title: meta.title, author: meta.author || '', chars: meta.chars, pages: Math.max(1, Math.round(meta.chars / 1800)), color: COLORS[h % NC], mark: MARKS[(h >>> 4) % MARKS.length], art: (h >>> 9) % ARTS, status: 'night', added: today(), addedAt: Date.now(), started: null, finished: null, year: null, reads: 0, rating: 0, review: '', pos: { c: 0, i: 0, pct: 0 }, minutes: 0, lastDay: '', dayMin: 0, asset: null, fmt: meta.fmt || 'txt', classic: meta.classic || null, work: meta.classic ? null : matchWork(meta.title, meta.author), opened: Date.now() };
   }
   function makeCover(b) {
     V.imp = { stage: 'making', id: b.id }; V.name = 'import'; render();
@@ -445,13 +814,28 @@
   }
   async function importFile(file) {
     if (!file) return;
-    if (file.size > 60 * 1024 * 1024) { V.imp = { stage: 'pick', err: 'Файл больше 60 МБ — такой книге здесь тесно' }; render(); return; }
+    const into = ui.into && Store.book(ui.into), forWork = ui.forWork; ui.into = null; ui.forWork = null;
+    if (file.size > 60 * 1024 * 1024) { V.imp = { stage: 'pick', err: 'Файл больше 60 МБ — такой книге здесь тесно' }; V.name = 'import'; render(); return; }
     V.imp = { stage: 'parse', p: 0, name: file.name }; V.name = 'import'; render();
     try {
       const data = await Parse.file(file, (p) => { const el = $('#impp'); if (el) el.textContent = Math.round(p * 100) + '%'; });
       const fmt = (file.name.match(/\.(epub|fb2|txt|pdf)(\.zip)?$/i) || [, 'txt'])[1].toLowerCase();
-      const b = newBook({ title: data.title, author: data.author, chars: data.chars, fmt });
       const content = { v: 1, title: data.title, author: data.author, chapters: data.chapters };
+      // текст для книги, которая уже есть без текста: выбранной вручную или с тем же названием
+      const wid = forWork || matchWork(data.title, data.author);
+      const tgt = into || (wid && Store.books().find((x) => x.paper && workOf(x) === wid));
+      if (tgt) {
+        Object.assign(tgt, { paper: false, fmt, chars: data.chars, pages: Math.max(1, Math.round(data.chars / 1800)), asset: null });
+        if (!tgt.work && wid) tgt.work = wid;
+        await Store.putContent(tgt.id, content);
+        Store.saveBook(tgt);
+        Store.uploadContent(tgt.id, content);
+        V.imp = null; go('book', { id: tgt.id });
+        toast(`Текст прикреплён к «${trunc(tgt.title, 40)}»`);
+        return;
+      }
+      const b = newBook({ title: data.title, author: data.author, chars: data.chars, fmt });
+      if (forWork) b.work = forWork;
       await Store.putContent(b.id, content);
       Store.saveBook(b);
       Store.uploadContent(b.id, content);
@@ -469,7 +853,7 @@
     if (!f.placed) {
       const start = pday((isRe(b) && b.reStart) || b.started || b.added), n = Math.max(1, Math.round((pday(today()) - start) / 864e5) + 1);
       return `<div class="fin"><div style="flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center">
-        <div class="bigcover sm" style="width:120px;height:176px;background-color:${esc(b.color)}">${coverDeco(b)}<i class="cmk ${esc(b.mark)}" style="top:22px"></i></div>
+        <div class="bigcover sm" style="width:120px;height:176px;background-color:${esc(b.color)}">${coverDeco(b)}</div>
         <h1 style="margin-top:12px;font:italic 500 34px/40px var(--bk)">Конец</h1>
         <div class="sub" style="font-size:14px;line-height:20px">${esc(b.title)} · ${num(b.pages)} стр.<br>прочитано за ${n} ${pl(n, 'день', 'дня', 'дней')}${readMin(b) ? '<br>' + waxLine(readMin(b)) : ''}</div></div>
         <button class="btn p" style="flex:none" data-act="place">Поставить на полку</button></div>`;
@@ -483,7 +867,7 @@
     return `<div class="fin" style="gap:28px;padding-top:40px"><div class="shelf"><div class="shead"><b>${y}</b><span class="r1">${all} ${pl(all, 'книга', 'книги', 'книг')} · ${num(pages)} стр.</span></div>
       <div><div class="row" style="height:${Math.round(160 * spSc())}px">${row.map((x) => spineHTML(x, false).replace('data-act="pick"', 'tabindex="-1"')).join('')}<div style="position:relative;flex:none"><div class="halo" aria-hidden="true"></div><div class="land" role="img" aria-label="${esc(b.title)} на полке">${spineHTML(b, false).replace('data-act="pick"', 'tabindex="-1"')}</div></div></div><div class="board"></div></div></div>
       <div class="r1" style="text-align:center;display:flex;flex-direction:column;gap:6px"><h1 style="font:700 22px/28px var(--hd)">${f.again ? 'Снова на полке' : 'Книга на полке'}</h1><div class="sub">${f.again ? `Прочитана ${b.reads} ${pl(b.reads, 'раз', 'раза', 'раз')} · золотое издание` : `${ORDF[all] || all + '-я'} в этом году · +${cmText(cmOf(b.pages))} см к стопке`}</div></div>
-      ${f.badge ? (() => { const c = COLS.find((x) => x.k === f.badge); return `<div class="newbadge r2">${badgeSVG(c, true, 72)}<div><b>Новый значок</b><span>${esc(c.t)} прочитана целиком — ${f.col.all} ${pl(f.col.all, 'книга', 'книги', 'книг')}</span></div></div>`; })() : f.col ? `<div class="sub r1" style="text-align:center;margin-top:-16px">${esc((COLS.find((x) => x.k === f.col.k) || COLS[0]).t)}: ${f.col.done} из ${f.col.all} до значка</div>` : ''}
+      ${(f.badges || []).map(colById).filter(Boolean).map((c) => `<div class="newbadge r2"><span class="pw">${pinSVG(c.e, c.c, true, 72)}</span><div><b>Новый значок</b><span>«${esc(c.t)}» — подборка прочитана целиком. Значок уже в шкатулке</span></div></div>`).join('')}${f.col ? `<div class="sub r1" style="text-align:center;margin-top:-16px">${esc(f.col.t)}: ${f.col.done} из ${f.col.all} до значка</div>` : ''}
       <div class="card2 r2"><div class="opt" style="font-size:14px"><span>Оценка</span><div class="rate" role="group" aria-label="Оценка">${dots}</div></div>
         <label class="flab">Пара слов о книге<textarea id="fin-rev" class="txa" rows="2" maxlength="300" placeholder="Появится на обратной стороне обложки">${esc(b.review || '')}</textarea></label></div>
       <button class="btn p r2" style="flex:none;margin-top:auto" data-act="fin-done">Готово</button></div>`;
@@ -563,20 +947,47 @@
     saveFile('Мои цитаты.md', md).then((ok) => { if (!ok) copy(md); });
   }
 
+  // ---------- свои подборки ----------
+  function ensureWork(b) {
+    const cur = workOf(b); if (cur) return cur;
+    const id = newId('w'), works = { ...(P().works || {}) };
+    works[id] = { id, t: b.title, a: b.author || '', y: null, p: b.pages };
+    Store.saveProfile({ works }, { quiet: true });
+    b.work = id; Store.saveBook(b, { quiet: true });
+    return id;
+  }
+  function addToCol(k, wid) {
+    const cols = (P().cols || []).map((c) => c.k === k && !c.w.includes(wid) ? { ...c, w: c.w.concat(wid) } : c);
+    Store.saveProfile({ cols });
+  }
+  function toColSheet(bid) {
+    const b = Store.book(bid); if (!b) return;
+    const own = P().cols || [], wid = workOf(b);
+    sheet(`<h2>В мою подборку</h2><p class="sub">«${esc(b.title)}»</p><div class="cls">${own.map((c) => `<button class="cl" data-act="tc-pick" data-k="${esc(c.k)}" data-id="${esc(bid)}"><span class="pmini">${pinSVG(c.e, c.c, true, 30)}</span><span><b>${esc(c.t)}</b><small>${c.w.length} ${pl(c.w.length, 'книга', 'книги', 'книг')}</small></span><em>${wid && c.w.includes(wid) ? '✓ уже там' : 'Добавить'}</em></button>`).join('') || '<div class="sub">Своих подборок пока нет</div>'}</div>
+      <button class="btn s sm" data-act="col-new" data-id="${esc(bid)}">Новая подборка с этой книгой</button>`, 'В подборку');
+  }
+  // после отметок и связей — проверяем значки
+  function afterChange(msg) {
+    const won = checkBadges();
+    if (won.length) { pinSheet(won); pendingRender = true; } else if (msg) toast(msg);
+  }
+
   // ---------- правка книги ----------
   const EB = {};
   function editSheet(id) {
     const b = Store.book(id); if (!b) return;
     Object.assign(EB, { id, color: b.color, mark: b.mark, art: b.art, rating: b.rating || 0, armed: false });
-    const shelf = isShelf(b);
+    const shelf = isShelf(b), wid = workOf(b), w = workById(wid), cs = colsOfWork(wid);
     sheet(`<h2>Книга</h2><div class="edit2"><input id="eb-t" value="${esc(b.title)}" aria-label="Название" placeholder="Название"><input id="eb-a" value="${esc(b.author)}" aria-label="Автор" placeholder="Автор"></div>
       ${shelf ? `<div class="opt"><span>Оценка</span><div class="rate" role="group" aria-label="Оценка">${[1, 2, 3, 4, 5].map((i) => `<button data-act="eb-rate" data-k="${i}" aria-label="${i} из 5"><i class="${i <= EB.rating ? 'on' : ''}"></i></button>`).join('')}</div></div>
       <label class="flab">Отзыв на обороте<textarea id="eb-r" class="txa" rows="2" maxlength="300">${esc(b.review || '')}</textarea></label>` : ''}
-      <div class="opt"><span>Цвет</span><div class="swatches" role="group" aria-label="Цвет">${COLORS.map((c) => `<button data-act="eb-color" data-k="${c}" aria-label="Цвет ${c}" aria-pressed="${c === EB.color}" style="background:${c}"></button>`).join('')}</div></div>
+      <div class="flab">Цвет<div class="swatches" role="group" aria-label="Цвет">${COLORS.map((c) => `<button data-act="eb-color" data-k="${c}" aria-label="Цвет ${c}" aria-pressed="${c === EB.color}" style="background:${c}"></button>`).join('')}</div></div>
       <div class="flab">Знак на корешке<div class="mkgrid" role="group" aria-label="Знак">${MARKS.map((k) => `<button class="mkb" data-act="eb-mark" data-k="${k}" aria-label="${MARKN[k]}" aria-pressed="${k === EB.mark}" style="background:${esc(b.color)}"><i class="mk ${k}"></i></button>`).join('')}</div></div>
       <div class="opt"><span>Узор<small class="artn" id="eb-artn">${ARTN[artOf(b)]}</small></span><div style="display:flex;gap:6px;align-items:center"><button class="round sm" data-act="eb-art" data-k="-1" aria-label="Предыдущий узор">${I.prev}</button><button class="artbtn" data-act="eb-art" data-k="1" aria-label="Следующий узор" style="background:${esc(b.color)}">${artSVG(b)}</button><button class="round sm" data-act="eb-art" data-k="1" aria-label="Следующий узор">${I.fwd}</button></div></div>
+      <div class="flab">Подборки<div class="wcols">${cs.length ? cs.map((c) => `<button class="chip" data-act="col-open" data-k="${esc(c.k)}">${esc(c.t)}</button>`).join('') : '<span class="sub">пока ни в одной</span>'}</div></div>
+      <div class="btns"><button class="btn s sm" data-act="eb-work" data-id="${esc(id)}">${w ? 'Это другая книга' : 'Найти в каталоге'}</button><button class="btn s sm" data-act="eb-tocol" data-id="${esc(id)}">В мою подборку</button></div>
       <button class="btn p sm" data-act="eb-save">Сохранить</button>
-      ${shelf ? '<button class="btn s sm" data-act="eb-unshelf">Снять с полки на тумбочку</button>' : '<button class="btn s sm" data-act="eb-finish">Отметить дочитанной</button>'}
+      ${shelf ? `<button class="btn s sm" data-act="eb-unshelf">${b.paper ? 'Снять с полки на подоконник' : 'Снять с полки на тумбочку'}</button>` : b.paper ? `<button class="btn s sm" data-act="w-done" data-id="${esc(id)}" data-k="${esc(wid || '')}">Уже прочитана — на полку</button><button class="btn s sm" data-act="up-text" data-id="${esc(id)}">Загрузить текст</button>` : `<button class="btn s sm" data-act="eb-finish">Отметить дочитанной</button>${b.status === 'sill' ? '<button class="btn s sm" data-act="eb-night">Переложить на тумбочку</button>' : '<button class="btn s sm" data-act="eb-sill">Отложить на подоконник</button>'}`}
       <button class="btn s sm danger" data-act="eb-del">Удалить книгу</button>`, 'Правка книги');
   }
 
@@ -606,6 +1017,8 @@
   async function openReader(id) {
     const b = Store.book(id); if (!b) return;
     closeSheet();
+    if (b.paper) { if (readerOpen) closeReader(false); go('book', { id }); toast('Текста этой книги пока нет — загрузи файл'); return; }
+    if (b.status === 'sill') b.status = 'night';
     if (P().sound && P().sound !== 'none') Ambience.play(P().sound);
     readerOpen = true; R.b = b; R.sess = 0; R.acc = 0; R.lastAct = Date.now(); R.data = null; R.busy = false; R.drag = null;
     R.mode = P().flowMode === 'scroll' ? 'scroll' : 'page'; R.waxN = waxState().n;
@@ -1242,7 +1655,8 @@
     sheet(`<h2>${esc(R.b.title)}</h2><p class="sub">${esc(R.b.author)}${R.b.author ? ' · ' : ''}${ch.length} ${pl(ch.length, 'глава', 'главы', 'глав')}</p>
       <div class="toc">${ch.map((c, i) => `<button data-act="toc" data-k="${i}" aria-current="${i === R.c}"><span>${esc(c.t || (i === 0 ? 'Начало' : 'Глава ' + (i + 1)))}</span><small>${Math.round(R.chStart[i] / R.total * 100)}%</small></button>`).join('')}</div>
       <button class="btn s sm" data-act="rd-finish">Книга дочитана — поставить на полку</button>`, 'Оглавление');
-    const cur = $('.toc [aria-current=true]'); if (cur) cur.scrollIntoView({ block: 'center' });
+    const sh = $('.ov .sheet'), cur = sh && $('.toc [aria-current=true]', sh);
+    if (cur) sh.scrollTop = Math.max(0, cur.offsetTop - (sh.clientHeight - cur.offsetHeight) / 2);
   }
   function noteSheet(sel, mark) {
     R.noteFor = { sel, mark };
@@ -1257,25 +1671,98 @@
   const ACT = {
     tab(a) {
       const t = a.dataset.tab;
+      closeSheet();
       if (t === 'read') { const n = nightBooks(); if (n.length) openReader(n[0].id); else go('import', { imp: { stage: 'pick' } }); return; }
       go(t);
     },
     import(a) { go('import', { imp: { stage: 'pick' } }); if (a.dataset.focus) setTimeout(() => { const c = $('#classics'); if (c) c.scrollIntoView({ behavior: 'smooth' }); }, 300); },
-    'import-col'(a) { ui.col = a.dataset.k; go('import', { imp: { stage: 'pick' } }); loadClassics().then(() => setTimeout(() => { const c = $('#classics'); if (c) c.scrollIntoView({ behavior: 'smooth' }); }, 200)); },
-    col(a) { ui.col = a.dataset.k; render(); },
     'imp-close'() { go('shelf'); },
     'imp-stand'() { go('shelf'); },
     'pick-file'() { fileIn.value = ''; fileIn.click(); },
     async classic(a) {
       const list = await loadClassics(), c = list.find((x) => x.id === a.dataset.k); if (!c) return;
-      if (Store.books().some((b) => b.classic === c.id)) return;
+      closeSheet();
+      const had = Store.books().find((b) => b.classic === c.id); if (had) { go('book', { id: had.id }); return; }
+      // книга уже отмечена или лежит без текста — просто прикладываем к ней текст
+      const wid = CL_WORK[c.id], pb = wid && Store.books().find((x) => x.paper && workOf(x) === wid);
+      if (pb) { Object.assign(pb, { classic: c.id, paper: false, fmt: 'classic', chars: c.chars, pages: Math.max(1, Math.round(c.chars / 1800)) }); Store.saveBook(pb); go('book', { id: pb.id }); toast('Текст книги добавлен'); return; }
       const b = newBook({ title: c.title, author: c.author, chars: c.chars, fmt: 'classic', classic: c.id });
       Store.saveBook(b); makeCover(b);
     },
-    'imp-color'() { const b = Store.book(V.imp.id); if (!b) return; b.color = COLORS[(COLORS.indexOf(b.color) + 1) % 7]; Store.saveBook(b, { soft: true, quiet: true }); $('#bigc').style.backgroundColor = b.color; $('#bigs').style.background = b.color; },
+    'imp-sill'(a) { const b = Store.book(a.dataset.id); if (!b) return; b.status = 'sill'; Store.saveBook(b); go('shelf'); toast('Книга легла на подоконник'); },
+    // подборки
+    'col-open'(a) { closeSheet(); go('col', { id: a.dataset.k }); },
+    'col-new'(a) { colEditSheet(null); EB.ce.addBook = a.dataset.id || null; },
+    'col-edit'(a) { colEditSheet(a.dataset.k); },
+    'ce-e'(a) { EB.ce.e = a.dataset.k; $$('[data-act="ce-e"]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.k === EB.ce.e)); },
+    'ce-c'(a) { EB.ce.c = a.dataset.k; $$('[data-act="ce-c"]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.k === EB.ce.c)); $$('[data-act="ce-e"]').forEach((x) => { x.innerHTML = pinSVG(x.dataset.k, EB.ce.c, true, 40); }); },
+    'ce-save'() {
+      const t = ($('#ce-t').value || '').trim().slice(0, 40), sub = ($('#ce-s').value || '').trim().slice(0, 80);
+      if (!t) { toast('Назови подборку'); $('#ce-t').focus(); return; }
+      let cols = [...(P().cols || [])], k = EB.ce.k;
+      if (k) cols = cols.map((c) => c.k === k ? { ...c, t, s: sub, e: EB.ce.e, c: EB.ce.c } : c);
+      else { k = newId('u'); cols.push({ k, t, s: sub, e: EB.ce.e, c: EB.ce.c, w: [] }); }
+      Store.saveProfile({ cols }, { quiet: true });
+      const ab = EB.ce.addBook && Store.book(EB.ce.addBook);
+      if (ab) addToCol(k, ensureWork(ab));
+      closeSheet(); go('col', { id: k });
+    },
+    'ce-del'(a) {
+      if (!EB.ce.armed) { EB.ce.armed = true; a.textContent = 'Удалить подборку? Книги останутся. Нажми ещё раз'; return; }
+      const k = EB.ce.k, bd = { ...(P().badges || {}) };
+      bd[k] = undefined;
+      Store.saveProfile({ cols: (P().cols || []).filter((c) => c.k !== k), badges: JSON.parse(JSON.stringify(bd)) }, { quiet: true });
+      closeSheet(); go('cols'); toast('Подборка удалена');
+    },
+    'col-add'(a) { colAddSheet(a.dataset.k); },
+    'ca-book'(a) { const b = Store.book(a.dataset.id); if (!b) return; addToCol(a.dataset.k, ensureWork(b)); pendingRender = true; colAddSheet(a.dataset.k); afterChange('Добавлено'); },
+    'ca-work'(a) { addToCol(a.dataset.k, a.dataset.id); pendingRender = true; colAddSheet(a.dataset.k, ($('#ca-q') || {}).value || ''); afterChange('Добавлено'); },
+    'ca-free'(a) {
+      const t = ($('#ca-t').value || '').trim().slice(0, 120), au = ($('#ca-a').value || '').trim().slice(0, 80);
+      if (!t) { toast('Напиши название'); $('#ca-t').focus(); return; }
+      const wid = matchWork(t, au) || (() => { const id = newId('w'), works = { ...(P().works || {}) }; works[id] = { id, t, a: au, y: null, p: 250 }; Store.saveProfile({ works }, { quiet: true }); return id; })();
+      addToCol(a.dataset.k, wid); pendingRender = true; colAddSheet(a.dataset.k); toast('Добавлено');
+    },
+    'tc-pick'(a) { const b = Store.book(a.dataset.id), c = colById(a.dataset.k); if (!b || !c) return; addToCol(c.k, ensureWork(b)); closeSheet(); afterChange(`Добавлено в «${c.t}»`); },
+    work(a) { workSheet(a.dataset.k, a.dataset.c); },
+    'w-done'(a) { doneSheet(a.dataset.k || null, a.dataset.id || null); },
+    'wd-save'(a) {
+      const d = $('#wd-d').value || today(), pages = Math.max(1, Math.min(9999, Math.round(+$('#wd-p').value || 0) || 200));
+      if (d > today()) { toast('Эта дата ещё не наступила'); return; }
+      const wid = a.dataset.k || null, w = workById(wid);
+      let b = a.dataset.id ? Store.book(a.dataset.id) : wid ? workMap().get(wid) : null;
+      if (!b) { if (!w) return; b = paperBook(w, { pages, chars: pages * 1800 }); }
+      else if (b.paper) { b.pages = pages; b.chars = pages * 1800; }
+      const was = isShelf(b);
+      Object.assign(b, { status: 'shelf', reads: Math.max(1, b.reads || 0), finished: was && b.finished ? b.finished : d, year: was && b.year ? b.year : yearOf(d), re: false, pos: { ...(b.pos || {}), pct: 1 } });
+      if (!b.started) b.started = d;
+      Store.saveBook(b); ui.sel = b.id;
+      closeSheet(); afterChange(`На полке · ${MON1[pday(d).getMonth()].toLowerCase()} ${yearOf(d)}`);
+    },
+    'w-sill'(a) {
+      const wid = a.dataset.k, w = workById(wid); if (!w) return;
+      const b = workMap().get(wid);
+      if (b) { if (isShelf(b)) return; b.status = 'sill'; Store.saveBook(b); }
+      else Store.saveBook(paperBook(w));
+      closeSheet(); toast('Лежит на подоконнике');
+    },
+    'w-link'(a) { linkSheet(a.dataset.k); },
+    'w-linkto'(a) { const b = Store.book(a.dataset.id); if (!b) return; linkBook(b, a.dataset.k); closeSheet(); afterChange('Книги связаны'); },
+    'w-rm'(a) { const k = a.dataset.c, wid = a.dataset.k; Store.saveProfile({ cols: (P().cols || []).map((c) => c.k === k ? { ...c, w: c.w.filter((x) => x !== wid) } : c) }); closeSheet(); toast('Убрано из подборки'); },
+    'up-text'(a) { ui.into = a.dataset.id; ui.forWork = null; closeSheet(); fileIn.value = ''; fileIn.click(); },
+    'up-new'(a) { ui.forWork = a.dataset.k; ui.into = null; closeSheet(); fileIn.value = ''; fileIn.click(); },
+    'eb-work'(a) { workPickSheet(a.dataset.id); },
+    'wp-pick'(a) { const b = Store.book(a.dataset.id); if (!b) return; linkBook(b, a.dataset.k); closeSheet(); afterChange('Книга в подборках'); },
+    'wp-none'(a) { const b = Store.book(a.dataset.id); if (!b) return; b.work = '-'; Store.saveBook(b); closeSheet(); toast('Связь убрана'); },
+    'eb-tocol'(a) { toColSheet(a.dataset.id); },
+    'eb-sill'() { const b = Store.book(EB.id); if (!b) return; b.status = 'sill'; closeSheet(); Store.saveBook(b); go('shelf'); toast('Книга на подоконнике'); },
+    'eb-night'() { const b = Store.book(EB.id); if (!b) return; b.status = 'night'; b.opened = Date.now(); closeSheet(); Store.saveBook(b); go('shelf'); toast('Книга на тумбочке'); },
+    mobj(a) { const m = +a.dataset.k, y = +a.dataset.y, n = shelfBooks().filter((b) => b.finished && pday(b.finished).getMonth() === m && (b.year || yearOf(b.finished)) === y).length; toast(`${MON1[m]} ${y}: ${n} ${pl(n, 'книга', 'книги', 'книг')}`); },
+    'go-back'() { const bk = V.back; if (bk) go(bk.name, { id: bk.id }); else go('shelf'); },
+    'imp-color'() { const b = Store.book(V.imp.id); if (!b) return; b.color = COLORS[(COLORS.indexOf(b.color) + 1) % NC]; Store.saveBook(b, { soft: true, quiet: true }); $('#bigc').style.backgroundColor = b.color; $('#bigs').style.background = b.color; },
     'imp-art'() { const b = Store.book(V.imp.id); if (!b) return; b.art = (artOf(b) + 1) % ARTS; Store.saveBook(b, { soft: true, quiet: true }); const a = $('#bigc .art'); if (a) a.outerHTML = artSVG(b); },
-    'imp-mark'() { const b = Store.book(V.imp.id); if (!b) return; b.mark = MARKS[(MARKS.indexOf(b.mark) + 1) % MARKS.length]; Store.saveBook(b, { soft: true, quiet: true }); $('#bigc .cmk').className = 'cmk ' + b.mark; $('#bigs .mk').className = 'mk ' + b.mark; },
-    sort(a) { ui.sort = a.dataset.k; ls.set('sort', ui.sort); render(); },
+    'imp-mark'() { const b = Store.book(V.imp.id); if (!b) return; b.mark = MARKS[(MARKS.indexOf(b.mark) + 1) % MARKS.length]; Store.saveBook(b, { soft: true, quiet: true }); $('#bigs .mk').className = 'mk ' + b.mark; },
+    sort(a) { ui.sort = a.dataset.k; ls.set('sort2', ui.sort); render(); },
     pick(a) {
       const id = a.dataset.id;
       if (ui.sel === id) { go('book', { id }); return; }
@@ -1297,7 +1784,7 @@
       sheet(`<h2>На тумбочке</h2><div class="cls">${n.map((b) => `<button class="cl" data-act="read" data-id="${esc(b.id)}"><span class="sp" style="background:${esc(b.color)}"></span><span><b>${esc(b.title)}</b><small>${esc(b.author)}${b.author ? ' · ' : ''}${pctOf(b)}%</small></span><em>Читать</em></button>`).join('')}</div>
         <div class="sub">Чтобы убрать книгу, открой её карточку через ✎ на обороте.</div><div class="cls">${n.map((b) => `<button class="cl" data-act="open-book-s" data-id="${esc(b.id)}" style="min-height:44px"><span></span><span><small>Карточка: ${esc(b.title)}</small></span><em>›</em></button>`).join('')}</div>`, 'На тумбочке');
     },
-    'open-book-s'(a) { closeSheet(); go('book', { id: a.dataset.id }); },
+    'open-book-s'(a) { const from = V.name === 'col' ? { name: 'col', id: V.id, label: 'Подборка' } : null; closeSheet(); go('book', { id: a.dataset.id, back: from }); },
     'edit-book'(a) { editSheet(a.dataset.id); },
     'eb-rate'(a) { EB.rating = +a.dataset.k; $$('[data-act="eb-rate"] i').forEach((x, k) => x.classList.toggle('on', k < EB.rating)); },
     'eb-color'(a) { EB.color = a.dataset.k; const ab = $('.artbtn'); if (ab) ab.style.background = EB.color; $$('.mkb').forEach((x) => { x.style.background = EB.color; }); $$('[data-act="eb-color"]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.k === EB.color)); },
@@ -1310,7 +1797,7 @@
       if ($('#eb-r')) { b.rating = EB.rating; b.review = $('#eb-r').value.trim(); }
       closeSheet(); Store.saveBook(b); toast('Сохранено');
     },
-    'eb-unshelf'() { const b = Store.book(EB.id); if (!b) return; Object.assign(b, { status: 'night', reads: 0, re: false, finished: null, last: null, year: null }); closeSheet(); Store.saveBook(b); go('shelf'); toast('Книга снова на тумбочке'); },
+    'eb-unshelf'() { const b = Store.book(EB.id); if (!b) return; Object.assign(b, { status: b.paper ? 'sill' : 'night', reads: 0, re: false, finished: null, last: null, year: null }); closeSheet(); Store.saveBook(b); go('shelf'); toast('Книга снова на тумбочке'); },
     'eb-finish'() { const id = EB.id; closeSheet(); go('finished', { fin: { id, placed: false } }); },
     'eb-del'(a) {
       if (!EB.armed) { EB.armed = true; a.textContent = 'Удалить вместе с цитатами? Нажми ещё раз'; return; }
@@ -1328,13 +1815,12 @@
       b.pos = { c: 0, i: 0, pct: 1 };
       V.fin.again = again;
       Store.saveBook(b, { quiet: true }); ui.sel = b.id;
-      if (b.classic) {
-        const list = await loadClassics(), c = list.find((x) => x.id === b.classic);
-        if (c) {
-          const k = c.col || 'ru', st = colStat(k);
-          V.fin.col = { k, done: st.done, all: st.all };
-          if (st.all && st.done === st.all && !(P().badges || {})[k]) { Store.saveProfile({ badges: { ...(P().badges || {}), [k]: today() } }, { quiet: true }); V.fin.badge = k; }
-        }
+      const wid = workOf(b);
+      if (wid) {
+        const won = checkBadges(), m = workMap();
+        V.fin.badges = won;
+        const open = colsOfWork(wid).map((c) => ({ c, st: colStat(c, m) })).filter((x) => x.st.all && x.st.done < x.st.all).sort((a, c) => c.st.done / c.st.all - a.st.done / a.st.all)[0];
+        if (open) V.fin.col = { t: open.c.t, done: open.st.done, all: open.st.all };
       }
       V.fin.placed = true; render();
     },
@@ -1425,6 +1911,8 @@
     if (t.id === 'p-ini' || t.id === 'p-sign') {
       Store.saveProfile(t.id === 'p-ini' ? { initials: t.value.toUpperCase().slice(0, 4) } : { sign: t.value.slice(0, 40) }, { soft: true, quiet: true });
       const st = $('#stamp'); if (st) st.innerHTML = stampHTML(112);
+    } else if (t.id === 'wp-q') { const l = $('#wp-list'); if (l) l.innerHTML = workPickList(t.dataset.id, t.value);
+    } else if (t.id === 'ca-q') { const l = $('#ca-list'); if (l) l.innerHTML = colAddList(t.dataset.k, t.value);
     } else if ((t.id === 'imp-t' || t.id === 'imp-a') && V.imp && V.imp.id) {
       const b = Store.book(V.imp.id); if (!b) return;
       if (t.id === 'imp-t') { b.title = t.value.slice(0, 160) || 'Без названия'; const bt = $('#bc-t'); bt.textContent = b.title; fitTitles(bt.parentNode.parentNode); } else { b.author = t.value.slice(0, 120); $('#bc-a').textContent = b.author; }
@@ -1440,8 +1928,8 @@
     const h = location.hash.slice(1);
     if (readerOpen && h !== 'reading') { closeReader(false); }
     if (h === 'reading') { if (!readerOpen) { const n = nightBooks(); if (n.length) openReader(n[0].id); } return; }
-    if (h === 'quotes' || h === 'profile') { if (V.name !== h) go(h); }
-    else if (!readerOpen && (V.name === 'quotes' || V.name === 'profile')) go('shelf');
+    if (h === 'quotes' || h === 'profile' || h === 'cols') { if (V.name !== h) go(h); }
+    else if (!readerOpen && (V.name === 'quotes' || V.name === 'profile' || V.name === 'cols')) go('shelf');
     else render();
   };
   window.addEventListener('hashchange', onHash);
@@ -1459,7 +1947,7 @@
   });
   // старт
   const h0 = location.hash.slice(1);
-  if (h0 === 'quotes' || h0 === 'profile') V.name = h0;
+  if (h0 === 'quotes' || h0 === 'profile' || h0 === 'cols') V.name = h0;
   let rsT = 0, lastW = app.clientWidth;
   window.addEventListener('resize', () => {
     clearTimeout(rsT);

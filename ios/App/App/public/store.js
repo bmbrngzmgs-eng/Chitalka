@@ -58,7 +58,7 @@
   }
 
   // ---------- состояние ----------
-  const PROFILE = { initials: '', sign: '', sym: 'star', ink: 'clay', theme: 'night', size: 17, font: 'serif', sound: 'none', days: {}, flowMode: 'page', badges: {} };
+  const PROFILE = { initials: '', sign: '', sym: 'star', ink: 'clay', theme: 'night', size: 17, font: 'serif', sound: 'none', days: {}, flowMode: 'page', badges: {}, cols: [], works: {} };
   const S = {
     mode: 'boot',          // boot | local | cloud
     books: new Map(),
