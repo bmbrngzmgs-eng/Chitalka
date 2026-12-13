@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: macos-15-intel
@@ -28,3 +30,11 @@ jobs:
         with:
           name: Chitalka-ipa
           path: Chitalka.ipa
+      - name: Выложить IPA в релиз (скачивается одной ссылкой)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="build-${{ github.run_number }}"
+          gh release create "$tag" Chitalka.ipa --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" --title "Читалка, сборка ${{ github.run_number }}" \
+            --notes "IPA без подписи: установи через Sideloadly." --latest
