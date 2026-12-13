@@ -59,9 +59,35 @@
       }
       if (buf.length) out.push({ t: (c.t ? c.t + ' · ' : '') + k, p: buf });
     }
+    // сноски: в тексте стоят метки \uE000метка\uE001ключ\uE002 — убираем их, запоминаем место
+    const notes = [], nIdx = {}, src = book.notes || {};
+    const FN = /\uE000([^\uE001\uE002]*)\uE001([^\uE002]*)\uE002/g;
+    for (const c of out) {
+      const fn = [];
+      c.p = c.p.map((raw, i) => {
+        if (raw.indexOf('\uE000') < 0) return raw;
+        const kind = /^[\u0001-\u0003]/.test(raw) ? 1 : 0;
+        let clean = '', last = 0, m;
+        FN.lastIndex = 0;
+        while ((m = FN.exec(raw))) {
+          clean += raw.slice(last, m.index); last = m.index + m[0].length;
+          const txt = src[m[2]];
+          if (!txt) continue;
+          if (!(m[2] in nIdx)) { nIdx[m[2]] = notes.length; notes.push(txt.slice(0, 2000)); }
+          fn.push([i, clean.length - kind, nIdx[m[2]], (m[1] || '*').slice(0, 6)]);
+        }
+        clean += raw.slice(last);
+        return clean.replace(/[\uE000-\uE002]/g, '');
+      });
+      if (fn.length) c.fn = fn;
+    }
     const chars = out.reduce((s, c) => s + c.p.reduce((a, x) => a + x.length, 0), 0);
     if (chars < 200) fail('В файле почти нет текста. Если это скан, в нём нет текстового слоя — такую книгу пока не прочитать.');
-    return { v: 1, title: norm(book.title) || 'Без названия', author: norm(book.author), chapters: out, chars };
+    const res = { v: 1, title: norm(book.title) || 'Без названия', author: norm(book.author), chapters: out, chars };
+    if (notes.length) res.notes = notes;
+    const lg = String(book.lang || '').trim().toLowerCase().slice(0, 2);
+    if (/^[a-z]{2}$/.test(lg)) res.lang = lg === 'ua' ? 'uk' : lg;
+    return res;
   }
 
   // ---------- TXT ----------
@@ -136,15 +162,43 @@
     const author = a ? norm([first(a, 'first-name'), first(a, 'last-name')].filter(Boolean).map((x) => x.textContent).join(' ')) || norm(first(a, 'nickname') && first(a, 'nickname').textContent) : meta.author;
     const bodies = all(d, 'body').filter((b) => !/notes|comments/i.test(b.getAttribute('name') || ''));
     if (!bodies.length) fail('В FB2 нет текста книги');
+    // тела сносок: id секции → текст без заголовка-номера
+    const notes = {};
+    for (const nb of all(d, 'body').filter((b) => /notes|comments/i.test(b.getAttribute('name') || ''))) {
+      for (const s of all(nb, 'section')) {
+        const id = s.getAttribute('id'); if (!id) continue;
+        const tx = kids(s).filter((x) => ln(x) !== 'title' && ln(x) !== 'section').map((x) => norm(x.textContent)).filter(Boolean).join('\n');
+        if (tx) notes[id] = tx;
+      }
+    }
+    const href = (a) => a.getAttribute('l:href') || a.getAttribute('xlink:href') || a.getAttributeNS && a.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || a.getAttribute('href') || '';
+    // текст абзаца со сносками-метками
+    const ptext = (el) => {
+      let s = '';
+      const rec = (n) => {
+        for (const c of n.childNodes) {
+          if (c.nodeType === 3 || c.nodeType === 4) s += c.nodeValue;
+          else if (c.nodeType === 1) {
+            if (ln(c) === 'a') {
+              const h = href(c).replace(/^#/, '');
+              if (h && (c.getAttribute('type') === 'note' || notes[h])) { s += '\uE000' + norm(c.textContent).replace(/^[\[{(]|[\]})]$/g, '') + '\uE001' + h + '\uE002'; continue; }
+            }
+            rec(c);
+          }
+        }
+      };
+      rec(el);
+      return norm(s);
+    };
     const chapters = [];
     const titleOf = (sec) => { const t = kids(sec).find((x) => ln(x) === 'title'); return t ? norm(all(t, 'p').map((p) => p.textContent).join(' · ') || t.textContent) : ''; };
     const block = (el, out) => {
       const n = ln(el);
-      if (n === 'p') out.push(norm(el.textContent));
+      if (n === 'p') out.push(ptext(el));
       else if (n === 'subtitle') out.push('\u0001' + norm(el.textContent));
       else if (n === 'poem') {
         for (const x of el.getElementsByTagName('*')) {
-          if (ln(x) === 'v') out.push('\u0002' + norm(x.textContent));
+          if (ln(x) === 'v') out.push('\u0002' + ptext(x));
           else if (ln(x) === 'text-author') out.push('\u0003' + norm(x.textContent));
           else if (ln(x) === 'title') out.push('\u0001' + norm(x.textContent));
         }
@@ -174,12 +228,24 @@
       if (own.length) chapters.push({ t: '', p: own });
       for (const s of secs) walk(s, []);
     }
-    return finish({ title, author, chapters });
+    const lang = first(ti, 'lang') ? first(ti, 'lang').textContent : '';
+    return finish({ title, author, chapters, notes, lang });
   }
 
   // ---------- EPUB ----------
   const BLOCK = new Set(['p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'blockquote', 'pre', 'dd', 'dt', 'tr', 'section', 'article', 'header', 'footer', 'aside', 'figure', 'figcaption', 'ul', 'ol', 'dl', 'table', 'tbody', 'thead', 'main', 'nav', 'hr', 'center', 'body']);
-  function htmlBlocks(body) {
+  const isRef = (c) => {
+    const nm = ln(c);
+    if (nm === 'a') {
+      const h = c.getAttribute('href') || '';
+      if (/noteref/.test(c.getAttribute('epub:type') || '')) return h;
+      if (h.includes('#') && /^\W{0,2}(\d{1,4}|[*†‡]+|[ivx]{1,5})\W{0,2}$/i.test(norm(c.textContent)) && c.parentNode && /^(sup|span|small)$/.test(ln(c.parentNode))) return h;
+      if (h.includes('#') && /footnote|note|fn/i.test((c.getAttribute('class') || '') + (c.getAttribute('id') || '')) && norm(c.textContent).length <= 5) return h;
+    }
+    if (nm === 'sup' && c.querySelector) { const a = c.querySelector('a[href*="#"]'); if (a && norm(c.textContent).length <= 6) return a.getAttribute('href'); }
+    return '';
+  };
+  function htmlBlocks(body, base, refs) {
     const out = []; let heading = '';
     const hasBlock = (el) => kids(el).some((x) => BLOCK.has(ln(x)));
     const text = (el) => {
@@ -190,7 +256,12 @@
           else if (c.nodeType === 1) {
             const nm = ln(c);
             if (nm === 'br') { parts.push(cur); cur = ''; }
-            else if (nm === 'script' || nm === 'style' || (nm === 'a' && /noteref/.test(c.getAttribute('epub:type') || '')) || nm === 'sup' && c.querySelector && c.querySelector('a')) continue;
+            else if (nm === 'script' || nm === 'style') continue;
+            else if (isRef(c)) {
+              const hp = isRef(c), key = (hp.startsWith('#') ? base || '' : resolve(base || '', hp)) + '#' + (hp.split('#')[1] || '');
+              if (refs) refs.add(key);
+              cur += '\uE000' + norm(c.textContent).replace(/^[\[{(]|[\]})]$/g, '') + '\uE001' + key + '\uE002';
+            }
             else rec(c);
           }
         }
@@ -204,6 +275,7 @@
         if (c.nodeType !== 1) continue;
         const n = ln(c);
         if (n === 'script' || n === 'style' || n === 'nav' || n === 'svg' || n === 'img') continue;
+        if (n === 'aside' && /footnote|endnote|rearnote|note/.test(c.getAttribute('epub:type') || '')) continue;
         if (/^h[1-6]$/.test(n)) {
           const s = text(c).join(' ');
           if (!s) continue;
@@ -277,7 +349,7 @@
         for (const a of all(nd, 'a')) { const h = resolve(nav.href, a.getAttribute('href') || ''); if (!toc[h]) toc[h] = norm(a.textContent); }
       }
     } catch (e) {}
-    const chapters = [];
+    const chapters = [], refs = new Set(), docs = {};
     for (let i = 0; i < spine.length; i++) {
       const it = spine[i];
       if (!/html|xml/.test(it.type) && !/\.x?html?$/i.test(it.href)) continue;
@@ -287,11 +359,32 @@
       const doc = xml(src, 'application/xhtml+xml') || new DOMParser().parseFromString(src, 'text/html');
       const body = first(doc, 'body') || doc.documentElement;
       if (!body) continue;
-      const { heading, paras } = htmlBlocks(body);
+      docs[it.href] = doc;
+      const { heading, paras } = htmlBlocks(body, it.href, refs);
       chapters.push({ t: toc[it.href] || heading || '', p: heading && toc[it.href] && toc[it.href] !== heading ? ['\u0001' + heading].concat(paras) : paras });
       if (progress) progress((i + 1) / spine.length);
     }
-    return finish({ title, author, chapters });
+    // тексты сносок: ищем элемент по id в том же или другом файле книги
+    const notes = {};
+    for (const key of refs) {
+      try {
+        const [p, id] = [key.slice(0, key.lastIndexOf('#')), key.slice(key.lastIndexOf('#') + 1)];
+        if (!id) continue;
+        let doc = docs[p];
+        if (!doc && file(p)) { const s = await file(p).async('string'); doc = docs[p] = xml(s, 'application/xhtml+xml') || new DOMParser().parseFromString(s, 'text/html'); }
+        if (!doc) continue;
+        let el = doc.getElementById ? doc.getElementById(id) : null;
+        if (!el) el = all(doc, '*').find((x) => x.getAttribute && (x.getAttribute('id') === id || x.getAttribute('name') === id));
+        if (!el) continue;
+        // ссылка-якорь внутри абзаца → берём весь абзац или блок сноски
+        let box = el;
+        while (box && box.parentNode && norm(box.textContent).length < 4 && ln(box.parentNode) !== 'body') box = box.parentNode;
+        let tx = norm(box.textContent).replace(/^\W{0,2}(\d{1,4}|[*†‡]+)\W{0,2}\s*/, '').replace(/\s*(↩|⮌|↑|\^)\s*$/, '');
+        if (tx.length > 1) notes[key] = tx;
+      } catch (e) {}
+    }
+    const lang = first(opf, 'language') ? first(opf, 'language').textContent : '';
+    return finish({ title, author, chapters, notes, lang });
   }
 
   // ---------- PDF ----------
