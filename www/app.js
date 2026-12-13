@@ -1646,7 +1646,7 @@
   }
   function rerenderSame() {
     if (!readerOpen || !R.data) return;
-    const flow = $('#flow'), vp = $('#vp');
+    const flow = $('#flow'), vp = $('#vp'); if (!flow || !vp) return;
     clearSel();
     if (isScroll()) { const y0 = flow.offsetTop - vp.scrollTop; fillFlow(); vp.scrollTop = flow.offsetTop - y0; return; }
     const p = R.page;
@@ -1671,7 +1671,8 @@
     const nch = R.data.chapters.length, vp = $('#vp');
     let frac, atEnd;
     if (isScroll()) {
-      const flow = $('#flow'), ft = flow.offsetTop, fh = flow.offsetHeight;
+      const flow = $('#flow'); if (!flow || !vp) return;
+      const ft = flow.offsetTop, fh = flow.offsetHeight;
       atEnd = vp.scrollTop + vp.clientHeight >= ft + fh - 4;
       frac = fh <= vp.clientHeight ? 1 : Math.max(0, Math.min(1, (vp.scrollTop - ft + vp.clientHeight) / fh));
     } else { frac = (R.page + 1) / R.pages; atEnd = R.page === R.pages - 1; }
