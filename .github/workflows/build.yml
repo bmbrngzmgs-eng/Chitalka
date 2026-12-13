@@ -1,4 +1,4 @@
-name: Собрать IPA для Sideloadly
+name: Собрать IPA и APK
 on:
   push:
     branches: [main]
@@ -7,6 +7,7 @@ permissions:
   contents: write
 jobs:
   build:
+    name: iOS (IPA для Sideloadly)
     runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
@@ -30,11 +31,51 @@ jobs:
         with:
           name: Chitalka-ipa
           path: Chitalka.ipa
-      - name: Выложить IPA в релиз (скачивается одной ссылкой)
+
+  android:
+    name: Android (APK)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Подготовить проект
+        run: |
+          npm ci
+          npx cap sync android
+      - name: Собрать APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease -PbuildNumber=${{ github.run_number }}
+          cp app/build/outputs/apk/release/app-release.apk ../Chitalka.apk
+          ls -la ../Chitalka.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Chitalka-apk
+          path: Chitalka.apk
+
+  release:
+    name: Выложить в релиз
+    needs: [build, android]
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.android.result == 'success') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Создать релиз (файлы скачиваются одной ссылкой)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          ls -la
           tag="build-${{ github.run_number }}"
-          gh release create "$tag" Chitalka.ipa --repo "${{ github.repository }}" \
+          gh release create "$tag" Chitalka.* --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" --title "Читалка, сборка ${{ github.run_number }}" \
-            --notes "IPA без подписи: установи через Sideloadly." --latest
+            --notes "Chitalka.ipa — для iPhone/iPad через Sideloadly. Chitalka.apk — для Android: открыть файл на телефоне и установить." --latest

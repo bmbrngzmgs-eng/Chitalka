@@ -2,12 +2,14 @@
   "name": "chitalka",
   "version": "1.0.0",
   "private": true,
-  "description": "Читалка — полка: iOS/iPadOS-сборка",
+  "description": "Читалка — полка: сборки для iOS/iPadOS и Android",
   "scripts": {
-    "sync": "cap sync ios",
-    "open": "cap open ios"
+    "sync": "cap sync",
+    "open": "cap open ios",
+    "open:android": "cap open android"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.2.0",
     "@capacitor/ios": "^9.2.0"
   },

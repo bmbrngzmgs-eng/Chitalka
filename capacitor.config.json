@@ -7,5 +7,14 @@
     "contentInset": "never",
     "backgroundColor": "#171A26",
     "scrollEnabled": false
+  },
+  "android": {
+    "backgroundColor": "#171A26"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
   }
 }
