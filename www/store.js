@@ -58,7 +58,7 @@
   }
 
   // ---------- состояние ----------
-  const PROFILE = { initials: '', sign: '', sym: 'star', ink: 'clay', theme: 'night', size: 17, font: 'serif', sound: 'none', days: {} };
+  const PROFILE = { initials: '', sign: '', sym: 'star', ink: 'clay', theme: 'night', size: 17, font: 'serif', sound: 'none', days: {}, flowMode: 'page', badges: {} };
   const S = {
     mode: 'boot',          // boot | local | cloud
     books: new Map(),
@@ -338,7 +338,9 @@
       days[d] = (days[d] || 0) + min;
       const keys = Object.keys(days).sort();
       while (keys.length > 120) delete days[keys.shift()];
-      this.saveProfile({ days }, { soft: true, quiet: true });
+      // общий счётчик минут — для статистики воска (дни хранятся только за 120 дней)
+      const base = S.profile.totalMin != null ? S.profile.totalMin : Object.values(S.profile.days || {}).reduce((s, x) => s + x, 0);
+      this.saveProfile({ days, totalMin: base + min }, { soft: true, quiet: true });
       const b = S.books.get(bookId);
       if (b) {
         b.minutes = (b.minutes || 0) + min;

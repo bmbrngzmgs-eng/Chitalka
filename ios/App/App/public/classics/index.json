@@ -1,79 +1,352 @@
 [
 {
-"id": "kd",
-"title": "Капитанская дочка",
-"author": "Александр Пушкин",
-"chars": 210178,
-"chapters": 14
-},
-{
-"id": "dub",
-"title": "Дубровский",
-"author": "Александр Пушкин",
-"chars": 135663,
-"chapters": 19
-},
-{
 "id": "belkin",
 "title": "Повести Белкина",
 "author": "Александр Пушкин",
 "chars": 123111,
-"chapters": 7
+"chapters": 7,
+"col": "ru",
+"lang": "ru",
+"year": 1831
+},
+{
+"id": "pikovaya",
+"title": "Пиковая дама",
+"author": "Александр Пушкин",
+"chars": 45665,
+"chapters": 6,
+"col": "ru",
+"lang": "ru",
+"year": 1834
 },
 {
 "id": "viy",
 "title": "Вий",
 "author": "Николай Гоголь",
 "chars": 74073,
-"chapters": 3
+"chapters": 3,
+"col": "ru",
+"lang": "ru",
+"year": 1835
 },
 {
 "id": "starosvet",
 "title": "Старосветские помещики",
 "author": "Николай Гоголь",
 "chars": 46201,
-"chapters": 1
+"chapters": 1,
+"col": "ru",
+"lang": "ru",
+"year": 1835
 },
 {
-"id": "od",
-"title": "Отцы и дети",
-"author": "Иван Тургенев",
-"chars": 354497,
-"chapters": 28
+"id": "kd",
+"title": "Капитанская дочка",
+"author": "Александр Пушкин",
+"chars": 210178,
+"chapters": 14,
+"col": "ru",
+"lang": "ru",
+"year": 1836
 },
 {
-"id": "vv",
-"title": "Вешние воды",
-"author": "Иван Тургенев",
-"chars": 252182,
-"chapters": 44
+"id": "dub",
+"title": "Дубровский",
+"author": "Александр Пушкин",
+"chars": 135663,
+"chapters": 19,
+"col": "ru",
+"lang": "ru",
+"year": 1841
 },
 {
-"id": "ss",
-"title": "Семейное счастие",
-"author": "Лев Толстой",
-"chars": 162133,
-"chapters": 9
-},
-{
-"id": "ak",
-"title": "Анна Каренина",
-"author": "Лев Толстой",
-"chars": 1692391,
-"chapters": 239
+"id": "mertvye",
+"title": "Мёртвые души",
+"author": "Николай Гоголь",
+"chars": 488981,
+"chapters": 11,
+"col": "ru",
+"lang": "ru",
+"year": 1842
 },
 {
 "id": "bl",
 "title": "Бедные люди",
 "author": "Фёдор Достоевский",
 "chars": 251522,
-"chapters": 55
+"chapters": 55,
+"col": "ru",
+"lang": "ru",
+"year": 1846
+},
+{
+"id": "gnezdo",
+"title": "Дворянское гнездо",
+"author": "Иван Тургенев",
+"chars": 303697,
+"chapters": 46,
+"col": "ru",
+"lang": "ru",
+"year": 1859
+},
+{
+"id": "ss",
+"title": "Семейное счастие",
+"author": "Лев Толстой",
+"chars": 162133,
+"chapters": 9,
+"col": "ru",
+"lang": "ru",
+"year": 1859
+},
+{
+"id": "od",
+"title": "Отцы и дети",
+"author": "Иван Тургенев",
+"chars": 354497,
+"chapters": 28,
+"col": "ru",
+"lang": "ru",
+"year": 1862
 },
 {
 "id": "pn",
 "title": "Преступление и наказание",
 "author": "Фёдор Достоевский",
 "chars": 1072291,
-"chapters": 41
+"chapters": 41,
+"col": "ru",
+"lang": "ru",
+"year": 1866
+},
+{
+"id": "vv",
+"title": "Вешние воды",
+"author": "Иван Тургенев",
+"chars": 252182,
+"chapters": 44,
+"col": "ru",
+"lang": "ru",
+"year": 1872
+},
+{
+"id": "ak",
+"title": "Анна Каренина",
+"author": "Лев Толстой",
+"chars": 1692391,
+"chapters": 239,
+"col": "ru",
+"lang": "ru",
+"year": 1877
+},
+{
+"id": "chekhov",
+"title": "Дама с собачкой и другие рассказы",
+"author": "Антон Чехов",
+"chars": 123998,
+"chapters": 18,
+"col": "ru",
+"lang": "ru",
+"year": 1899
+},
+{
+"id": "ua-konotop",
+"title": "Конотопська відьма",
+"author": "Григорій Квітка-Основ'яненко",
+"year": 1833,
+"lang": "uk",
+"chars": 146803,
+"chapters": 14,
+"col": "uk"
+},
+{
+"id": "ua-rada",
+"title": "Чорна рада",
+"author": "Пантелеймон Куліш",
+"year": 1857,
+"lang": "uk",
+"chars": 303463,
+"chapters": 18,
+"col": "uk"
+},
+{
+"id": "ua-instytutka",
+"title": "Інститутка",
+"author": "Марко Вовчок",
+"year": 1862,
+"lang": "uk",
+"chars": 68979,
+"chapters": 46,
+"col": "uk"
+},
+{
+"id": "ua-marko",
+"title": "Марко Проклятий",
+"author": "Олекса Стороженко",
+"year": 1879,
+"lang": "uk",
+"chars": 171662,
+"chapters": 16,
+"col": "uk"
+},
+{
+"id": "ua-voly",
+"title": "Хіба ревуть воли, як ясла повні?",
+"author": "Панас Мирний",
+"year": 1880,
+"lang": "uk",
+"chars": 635909,
+"chapters": 30,
+"col": "uk"
+},
+{
+"id": "ua-berkut",
+"title": "Захар Беркут",
+"author": "Іван Франко",
+"year": 1883,
+"lang": "uk",
+"chars": 310068,
+"chapters": 9,
+"col": "uk"
+},
+{
+"id": "ua-boa",
+"title": "Boa constrictor",
+"author": "Іван Франко",
+"year": 1884,
+"lang": "uk",
+"chars": 158231,
+"chapters": 4,
+"col": "uk"
+},
+{
+"id": "ua-nadmorem",
+"title": "Над морем",
+"author": "Леся Українка",
+"year": 1901,
+"lang": "uk",
+"chars": 57495,
+"chapters": 2,
+"col": "uk"
+},
+{
+"id": "ua-zemlia",
+"title": "Земля",
+"author": "Ольга Кобилянська",
+"year": 1902,
+"lang": "uk",
+"chars": 560545,
+"chapters": 32,
+"col": "uk"
+},
+{
+"id": "ua-tini",
+"title": "Тіні забутих предків",
+"author": "Михайло Коцюбинський",
+"year": 1912,
+"lang": "uk",
+"chars": 95645,
+"chapters": 14,
+"col": "uk"
+},
+{
+"id": "es-lazarillo",
+"title": "Lazarillo de Tormes",
+"author": "Anónimo",
+"year": 1554,
+"lang": "es",
+"chars": 105511,
+"chapters": 8,
+"col": "es"
+},
+{
+"id": "es-quijote",
+"title": "Don Quijote de la Mancha",
+"author": "Miguel de Cervantes",
+"year": 1605,
+"lang": "es",
+"chars": 2075924,
+"chapters": 128,
+"col": "es"
+},
+{
+"id": "es-sombrero",
+"title": "El sombrero de tres picos",
+"author": "Pedro Antonio de Alarcón",
+"year": 1874,
+"lang": "es",
+"chars": 141411,
+"chapters": 36,
+"col": "es"
+},
+{
+"id": "es-pepita",
+"title": "Pepita Jiménez",
+"author": "Juan Valera",
+"year": 1874,
+"lang": "es",
+"chars": 308275,
+"chapters": 21,
+"col": "es"
+},
+{
+"id": "es-marianela",
+"title": "Marianela",
+"author": "Benito Pérez Galdós",
+"year": 1878,
+"lang": "es",
+"chars": 289213,
+"chapters": 22,
+"col": "es"
+},
+{
+"id": "es-regenta",
+"title": "La Regenta",
+"author": "Leopoldo Alas «Clarín»",
+"year": 1885,
+"lang": "es",
+"chars": 1740587,
+"chapters": 47,
+"col": "es"
+},
+{
+"id": "es-pazos",
+"title": "Los pazos de Ulloa",
+"author": "Emilia Pardo Bazán",
+"year": 1886,
+"lang": "es",
+"chars": 488753,
+"chapters": 30,
+"col": "es"
+},
+{
+"id": "es-barraca",
+"title": "La barraca",
+"author": "Vicente Blasco Ibáñez",
+"year": 1898,
+"lang": "es",
+"chars": 307985,
+"chapters": 10,
+"col": "es"
+},
+{
+"id": "es-sonata",
+"title": "Sonata de otoño",
+"author": "Ramón del Valle-Inclán",
+"year": 1902,
+"lang": "es",
+"chars": 120230,
+"chapters": 4,
+"col": "es"
+},
+{
+"id": "es-niebla",
+"title": "Niebla",
+"author": "Miguel de Unamuno",
+"year": 1914,
+"lang": "es",
+"chars": 285084,
+"chapters": 33,
+"col": "es"
 }
 ]
