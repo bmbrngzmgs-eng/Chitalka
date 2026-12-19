@@ -346,6 +346,11 @@
         b.minutes = (b.minutes || 0) + min;
         b.dayMin = b.lastDay === d ? (b.dayMin || 0) + min : min;
         b.lastDay = d;
+        // сессии чтения — для годичных колец в лесу: перерыв больше получаса начинает новую
+        const t = Math.round(Date.now() / 60000), ses = Array.isArray(b.ses) ? b.ses : [], L = ses[ses.length - 1];
+        if (L && t - (L[2] || 0) <= 30) { L[1] += min; L[2] = t; } else ses.push([d, min, t]);
+        while (ses.length > 240) ses.splice(0, 2, [ses[0][0], ses[0][1] + ses[1][1], ses[1][2]]);
+        b.ses = ses;
         this.saveBook(b, { soft: true, quiet: true });
       }
     },

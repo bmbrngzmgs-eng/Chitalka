@@ -29,8 +29,8 @@
   const ARTN = ['Солнце', 'Волны', 'Хребты', 'Орбиты', 'Арки', 'Точки', 'Луна', 'Звёзды', 'Ветка', 'Окна', 'Полосы', 'Горы', 'Розетка', 'Спираль', 'Зигзаг', 'Облака', 'Птицы', 'Созвездие', 'Ромбы', 'Соты', 'Чешуя', 'Ёлки', 'Дождь', 'Снежинки', 'Листопад', 'Паркет', 'Веер', 'Кольца', 'Клетка', 'Луг'];
   // у старых книг без выбранного узора он остаётся прежним (из первых семи)
   const artOf = (b) => b.art != null ? b.art % ARTS : hash(b.id + 'art') % 7;
-  function artSVG(b) {
-    const il = illOf(b); if (il) return illSVG(il);
+  function artSVG(b, anim) {
+    const il = illOf(b); if (il) { const cp = coverP(b); return illSVG(il, cp, anim && b.cvSeen != null ? Math.min(b.cvSeen, cp) : cp); }
     const k = artOf(b);
     const D = 'rgba(30,34,48,.13)', L = 'rgba(255,255,255,.34)';
     const f1 = (x) => x.toFixed(1);
@@ -117,91 +117,160 @@
     }
     return `<svg class="art" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${g}</svg>`;
   }
-  const coverDeco = (b) => `${artSVG(b)}<i class="frm" aria-hidden="true"></i>`;
-  // обложки серии «Русская классика»: у каждой книги свой сюжет, но один стиль —
-  // светлый круг-медальон, тушь, сливочный и немного красного
+  const coverDeco = (b, anim) => `${artSVG(b, anim)}<i class="frm" aria-hidden="true"></i>`;
+  // обложки серии «Русская классика» собираются по ходу чтения: у каждой книги своя механика,
+  // стиль общий — светлый круг-медальон, тушь, сливочный и немного красного. p — от 0 до 1
   const IK = 'rgba(30,34,48,.8)', IK2 = 'rgba(30,34,48,.34)', IC = '#FBF7EE', IA = '#C8553D', IG = '#F0C75E', IL = 'rgba(255,255,255,.4)';
   const disc = `<circle cx="50" cy="47" r="31" fill="${IL}"/>`;
-  const illSVG = (k) => `<svg class="art ill" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(0 5)">${ILL[k]()}</g></svg>`;
-  const dots = (pts, r, c) => pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`).join('');
-  const ILL = {
-    // «Повести Белкина» — метель и церковь, где венчались по ошибке
-    belkin: () => disc + `<path d="M14 75C28 69 40 77 52 73S72 69 86 75V80H14Z" fill="${IC}"/>
-      <rect x="40" y="54" width="20" height="20" fill="${IC}"/><path d="M37.5 55.5L50 46L62.5 55.5Z" fill="${IK}"/><rect x="46" y="38" width="8" height="9" fill="${IC}"/>
-      <path d="M50 25C55.5 30.5 57.5 34 54.5 38.5H45.5C42.5 34 44.5 30.5 50 25Z" fill="${IK}"/><path d="M50 17.5V25.5M47.2 20.4H52.8" stroke="${IK}" stroke-width="1.3" stroke-linecap="round"/>
-      <path d="M46.8 74V65.5a3.2 3.2 0 0 1 6.4 0V74Z" fill="${IK}"/><rect x="42.5" y="58" width="3" height="4" rx="1.5" fill="${IG}"/><rect x="54.5" y="58" width="3" height="4" rx="1.5" fill="${IG}"/>
-      <path d="M19 39c9-6 17 2 25-3M58 30c8-5 15 1 22-3M18 58c5-3 9 1 14-2M66 50c6-4 12 1 17-2" stroke="${IC}" stroke-width="1.7" fill="none" stroke-linecap="round"/>` + dots([[24, 30], [31, 47], [70, 40], [78, 58], [63, 22], [28, 66], [36, 24], [74, 68]], 1.3, IC),
-    // «Пиковая дама» — тройка, семёрка, туз
-    pikovaya: () => disc + [[-23, '3'], [23, '7'], [0, 'A']].map(([a, t]) => `<g transform="rotate(${a} 50 82)"><rect x="38" y="31" width="24" height="35" rx="2.5" fill="${IC}" stroke="${IK}" stroke-width="1.2"/>
-      <text x="41.5" y="38.5" font-size="6.5" font-weight="800" font-family="Georgia,serif" fill="${t === '7' ? IA : IK}">${t}</text>${t === 'A' ? `<path d="M50 39C55 45 60 48 60 52.5C60 56 56.5 57.5 53.5 55.5L55.5 60.5H44.5L46.5 55.5C43.5 57.5 40 56 40 52.5C40 48 45 45 50 39Z" fill="${IK}"/>` : `<path d="M50 45C52.5 48 55 49.5 55 51.8C55 53.6 53.2 54.4 51.7 53.4L52.7 56H47.3L48.3 53.4C46.8 54.4 45 53.6 45 51.8C45 49.5 47.5 48 50 45Z" fill="${t === '7' ? IA : IK}"/>`}</g>`).join(''),
-    // «Вий» — «Поднимите мне веки!»
-    viy: () => disc + `<path d="M22 44C32 31 68 31 78 44C68 57 32 57 22 44Z" fill="${IC}"/><circle cx="50" cy="44" r="9" fill="${IA}"/><circle cx="50" cy="44" r="4.2" fill="${IK}"/><circle cx="47.5" cy="41.5" r="1.5" fill="${IC}"/>
-      <path d="M20 44C30 28 70 28 80 44C70 38 30 38 20 44Z" fill="${IK}"/>` + [26, 31, 36, 41, 46, 51, 56, 61, 66, 71].map((x, i) => `<path d="M${x + 2} ${51 - Math.abs(x - 48) * 0.18}C${x + 1} ${60} ${x - 1 + (i % 2) * 2} ${66} ${x + (i % 3) - 1} ${74}" stroke="${IK}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`).join('') + `
-      <rect x="15" y="60" width="5" height="15" rx="1" fill="${IC}"/><path d="M17.5 53C20 56 20 58 17.5 59.5C15 58 15 56 17.5 53Z" fill="${IG}"/><rect x="80" y="60" width="5" height="15" rx="1" fill="${IC}"/><path d="M82.5 53C85 56 85 58 82.5 59.5C80 58 80 56 82.5 53Z" fill="${IG}"/>`,
-    // «Старосветские помещики» — серая кошечка и варенье
-    starosvet: () => disc + `<path d="M14 75H86" stroke="${IK2}" stroke-width="1.4"/>
-      <path d="M34 75C28 75 26 67 28 59C29 53 32 49 34 45.5L32.5 35L37.8 39.2H43.2L48.5 34.5L47.5 45.5C50.5 50 52.5 57 51.5 64.5C50.8 71 47.5 75 42.5 75Z" fill="${IK}"/>
-      <path d="M50 71C59 73 62 66 57.5 61.5" stroke="${IK}" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="37.6" cy="45" r="1.2" fill="${IG}"/><circle cx="43.6" cy="45" r="1.2" fill="${IG}"/>
-      <rect x="58" y="52" width="19" height="23" rx="3.5" fill="${IA}"/><path d="M56 50.5h23v-3.5c-2.5-2-5-2.5-11.5-2.5s-9 .5-11.5 2.5z" fill="${IC}"/><path d="M57.5 50.5l2.5 3.5 2.5-3.5 2.5 3.5 2.5-3.5 2.5 3.5 2.5-3.5 2.5 3.5 2.5-3.5" stroke="${IC}" stroke-width="1.6" fill="none"/>
-      <rect x="61.5" y="60" width="12" height="8" rx="1" fill="${IC}"/><path d="M63.5 63h8M63.5 65.5h5" stroke="${IK2}" stroke-width=".9"/>`,
-    // «Капитанская дочка» — заячий тулупчик и Белогорская крепость
-    kd: () => disc + `<path d="M14 75H86" stroke="${IK2}" stroke-width="1.4"/>` + [18, 23, 28, 33, 70, 75, 80].map((x) => `<path d="M${x} 75V60l2.3-3.5 2.3 3.5V75Z" fill="${IK2}"/>`).join('') + `<path d="M25 56V35" stroke="${IK}" stroke-width="1.2"/><path d="M25 35.5L35 38.5L25 41.5Z" fill="${IA}"/>
-      <path d="M33 66C35 58 43 53 52 53C57 53 60 50 62 47C61 42 62 34 64 31C65 35 65.5 39 65 43C66.5 38.5 69 34.5 71 33C70.5 38 69 43 66.5 46.5C70 48 71.5 51.5 70 54C68 56.5 65 56.5 63 58C62 62 60 66 56 68.5L60 73.5L55 74L50 69.5C45 70 40 70 37 68.5L33 73.5L29 72.5Z" fill="${IK}"/>
-      <circle cx="32.5" cy="63" r="3.2" fill="${IC}"/><circle cx="65.5" cy="49.5" r="1.1" fill="${IC}"/>`,
-    // «Дубровский» — старый дуб и кольцо в дупле
-    dub: () => disc + `<path d="M14 75H86" stroke="${IK2}" stroke-width="1.4"/>` + [[50, 30, 15], [36, 38, 12], [64, 38, 12], [42, 25, 10], [59, 25, 10], [30, 49, 9], [70, 49, 9], [50, 44, 14]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${IK}"/>`).join('') + `
-      <path d="M44 75C46 66 45.5 57 44 50L40 45L46 47.5L50 42L53.5 47.5L60 45L56 50C54.5 57 54 66 56 75Z" fill="${IK}"/><ellipse cx="50" cy="61" rx="3.4" ry="5" fill="#141620"/><circle cx="50" cy="61" r="2" fill="none" stroke="${IG}" stroke-width="1.3"/>` + dots([[40, 27], [58, 31], [47, 38], [66, 44], [33, 45], [54, 22]], 1.4, IL),
-    // «Мёртвые души» — дуга с колокольчиком: птица-тройка
-    mertvye: () => disc + `<path d="M24 76C24 46 35 24 50 24S76 46 76 76" stroke="${IA}" stroke-width="7" fill="none" stroke-linecap="round"/>
-      <path d="M24 76C24 46 35 24 50 24S76 46 76 76" stroke="${IC}" stroke-width="1.4" fill="none" stroke-dasharray="1.5 4.5" stroke-linecap="round"/>
-      <path d="M50 28V33" stroke="${IK}" stroke-width="1.4"/><path d="M50 33C56 33 58 38 58 44C58 47 60 48 61 49.5H39C40 48 42 47 42 44C42 38 44 33 50 33Z" fill="${IG}"/><circle cx="50" cy="51.5" r="2.4" fill="${IK}"/>
-      <path d="M43 40C43.5 37 45 35.5 47 35" stroke="${IC}" stroke-width="1.3" fill="none" stroke-linecap="round"/>
-      <path d="M30 60C34 58 37 60 40 58M60 58C63 60 66 58 70 60M33 66C36 64.5 38 66 41 64.5M59 64.5C62 66 64 64.5 67 66" stroke="${IK2}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`,
-    // «Бедные люди» — письма Макара Девушкина и Вареньки
-    bl: () => disc + `<g transform="rotate(-9 44 52)"><rect x="24" y="38" width="38" height="26" rx="1.5" fill="${IC}" stroke="${IK}" stroke-width="1.2"/><path d="M24.5 38.5L43 53L61.5 38.5" stroke="${IK}" stroke-width="1.2" fill="none"/></g>
-      <g transform="rotate(7 58 50)"><rect x="40" y="34" width="38" height="26" rx="1.5" fill="${IC}" stroke="${IK}" stroke-width="1.2"/><path d="M40.5 34.5L59 49L77.5 34.5" stroke="${IK}" stroke-width="1.2" fill="none"/><circle cx="59" cy="49" r="4.4" fill="${IA}"/><path d="M57 49.5l1.5 1.5 2.7-3" stroke="${IC}" stroke-width="1.1" fill="none"/>
-      <path d="M45 55h12M45 57.5h8" stroke="${IK2}" stroke-width="1"/></g>`,
-    // «Дворянское гнездо» — гнездо на ветке
-    gnezdo: () => disc + `<path d="M12 60C30 58 46 66 88 50" stroke="${IK}" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M76 54c4-6 10-6 12-4-3 4-7 5-12 4zM20 59c-2-6 1-10 4-10 1 4 0 8-4 10z" fill="${IK}"/>
-      <ellipse cx="50" cy="44" rx="7" ry="8.6" fill="${IC}" transform="rotate(-12 50 44)"/><ellipse cx="41" cy="46" rx="6.4" ry="8" fill="${IC}" transform="rotate(-24 41 46)"/><ellipse cx="59.5" cy="46" rx="6.4" ry="8" fill="${IC}" transform="rotate(16 59.5 46)"/>` + dots([[48, 41], [52, 46], [57.5, 43], [61, 48]], 0.9, IK2) + `
-      <path d="M28 48C29 60 38 66 50 66S71 60 72 48C64 53 36 53 28 48Z" fill="${IK}"/><path d="M31 53C40 57 60 57 69 53M34 58C42 61 58 61 66 58M30 50L36 56M38 53L44 60M50 54V63M62 53L56 60M70 50L64 56" stroke="${IC}" stroke-width=".9" fill="none" opacity=".55"/>`,
-    // «Семейное счастие» — самовар
-    ss: () => disc + `<path d="M14 75H86" stroke="${IK2}" stroke-width="1.4"/><path d="M38 75L41 70H59L62 75Z" fill="${IK}"/>
-      <path d="M40 70C34 64 34 46 42 40H58C66 46 66 64 60 70Z" fill="${IG}"/><path d="M42 40C42 37 44 35 46 35H54C56 35 58 37 58 40Z" fill="${IK}"/>
-      <path d="M36 50C30 50 30 58 36 58M64 50C70 50 70 58 64 58" stroke="${IK}" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M50 62V65H56V67" stroke="${IK}" stroke-width="2" fill="none" stroke-linejoin="round"/>
-      <path d="M41 48C41.5 44 43 42 45 41.5" stroke="${IC}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-      <path d="M44 35C43 30 45 27 50 27S57 30 56 35Z" fill="${IC}"/><circle cx="50" cy="25.5" r="2" fill="${IC}"/><path d="M46 31h8" stroke="${IA}" stroke-width="1.6"/>
-      <path d="M33 26c-3-3 2-5-1-9M68 26c-3-3 2-5-1-9" stroke="${IC}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`,
-    // «Отцы и дети» — лягушка Базарова
-    od: () => disc + `<path d="M17 70C17 62 31 58 50 58S83 62 83 70C83 76 70 79 50 79S17 76 17 70Z" fill="${IK2}"/><path d="M50 69L83 69" stroke="${IL}" stroke-width="1.2"/>
-      <path d="M33 66C31 58 37 48 50 48S69 58 67 66C64 68 58 69 50 69S36 68 33 66Z" fill="${IK}"/>
-      <circle cx="41" cy="46" r="6" fill="${IK}"/><circle cx="59" cy="46" r="6" fill="${IK}"/><circle cx="41" cy="45.5" r="3.4" fill="${IC}"/><circle cx="59" cy="45.5" r="3.4" fill="${IC}"/><circle cx="41.6" cy="45.5" r="1.6" fill="${IK}"/><circle cx="58.4" cy="45.5" r="1.6" fill="${IK}"/>
-      <path d="M44 58C47 60 53 60 56 58" stroke="${IC}" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M33 66C27 67 24 64 22 66M67 66C73 67 76 64 78 66" stroke="${IK}" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <circle cx="70" cy="33" r="4" fill="${IC}"/><circle cx="70" cy="33" r="1.6" fill="${IG}"/><path d="M70 37V57" stroke="${IK}" stroke-width="1.1"/>`,
-    // «Преступление и наказание» — каморка под крышей, жёлтый свет
-    pn: () => disc + `<path d="M63 26A9 9 0 1 0 72 36A7 7 0 1 1 63 26Z" fill="${IC}"/>
-      <path d="M12 80V54L30 42L48 54V80Z" fill="${IK}"/><path d="M42 80V48L62 34L82 48V80Z" fill="${IK}"/><rect x="72" y="32" width="5" height="10" fill="${IK}"/>
-      <path d="M55 52V45L62 40L69 45V52Z" fill="${IG}"/><path d="M62 40V52M55.5 46H68.5" stroke="${IK}" stroke-width="1.2"/>` + [[20, 60], [28, 60], [20, 70], [28, 70], [50, 62], [58, 62], [66, 62], [74, 62], [50, 72], [74, 72]].map(([x, y]) => `<rect x="${x}" y="${y}" width="4" height="5" fill="${IK2}"/>`).join('') + `<rect x="58" y="72" width="4" height="5" fill="${IG}" opacity=".8"/>`,
-    // «Вешние воды» — цветущая ветка над водой
-    vv: () => disc + `<path d="M18 30C34 34 46 40 56 50S70 66 74 72" stroke="${IK}" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M40 39C44 32 50 30 54 30M58 52C64 50 68 46 70 40" stroke="${IK}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-      ` + [[26, 31, 1], [36, 36, 1.2], [54, 30, 1], [47, 45, 1.3], [70, 40, 1.1], [62, 58, 1], [72, 70, 0.9]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-3.3" rx="2.3" ry="3.2" transform="rotate(${a})" fill="${IC}"/>`).join('')}<circle r="1.5" fill="${IA}"/></g>`).join('') + `
-      <path d="M18 70q5-3 10 0t10 0t10 0M44 76q5-3 10 0t10 0t10 0M24 80q5-3 10 0t10 0" stroke="${IC}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`,
-    // «Анна Каренина» — паровоз и фонарь
-    ak: () => disc + `<path d="M30 80L44 62M70 80L56 62M36 72H64M40 67H60" stroke="${IK2}" stroke-width="1.4"/>
-      <rect x="34" y="38" width="32" height="28" rx="4" fill="${IK}"/><circle cx="50" cy="51" r="11" fill="${IK}" stroke="${IC}" stroke-width="1.4"/><circle cx="50" cy="51" r="5.5" fill="${IG}"/><circle cx="50" cy="51" r="9" fill="none" stroke="${IG}" stroke-width=".8" opacity=".6"/>
-      <rect x="44" y="27" width="12" height="11" fill="${IK}"/><rect x="42" y="25" width="16" height="3.5" rx="1" fill="${IK}"/><path d="M34 66L30 74H70L66 66Z" fill="${IK}"/><path d="M38 70H62" stroke="${IA}" stroke-width="1.6"/>
-      <circle cx="40" cy="42" r="1.4" fill="${IA}"/><circle cx="60" cy="42" r="1.4" fill="${IA}"/>
-      <circle cx="54" cy="19" r="5" fill="${IC}"/><circle cx="62" cy="15" r="6.5" fill="${IC}"/><circle cx="72" cy="17" r="4.5" fill="${IC}"/><circle cx="78" cy="12" r="3" fill="${IC}" opacity=".8"/>`,
-    // «Дама с собачкой» — белый шпиц на набережной в Ялте
-    chekhov: () => disc + `<path d="M16 56q6-3 12 0t12 0t12 0t12 0t12 0t12 0" stroke="${IK2}" stroke-width="1.4" fill="none"/><path d="M26 51L33 36L35 51Z" fill="${IC}"/><path d="M24 52H37" stroke="${IK}" stroke-width="1.2"/>
-      <path d="M14 76H86" stroke="${IK}" stroke-width="1.6"/>` + [18, 30, 42, 54, 66, 78].map((x) => `<path d="M${x} 76V68M${x - 3} 68H${x + 3}" stroke="${IK}" stroke-width="1.3"/>`).join('') + `
-      <rect x="41" y="66" width="3.4" height="8" rx="1.5" fill="${IC}"/><rect x="47" y="67" width="3.4" height="7.5" rx="1.5" fill="${IC}"/><rect x="55" y="67" width="3.4" height="7.5" rx="1.5" fill="${IC}"/><rect x="60" y="66" width="3.4" height="8" rx="1.5" fill="${IC}"/>
-      <ellipse cx="51" cy="63" rx="14" ry="8.5" fill="${IC}"/><circle cx="38.5" cy="56" r="6" fill="${IC}"/><circle cx="41.5" cy="53" r="4" fill="${IC}"/>
-      <path d="M60.5 51L62 43.5L66 50ZM66 50.5L70 44.5L70.5 52Z" fill="${IC}"/><circle cx="65.5" cy="56" r="7.2" fill="${IC}"/><ellipse cx="71.5" cy="58.5" rx="3.6" ry="2.6" fill="${IC}"/>
-      <circle cx="66" cy="54.8" r="1.2" fill="${IK}"/><circle cx="74.6" cy="57.8" r="1.2" fill="${IK}"/><path d="M60 61.5C62.5 63.5 66 63.8 68.5 62.5" stroke="${IA}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`
+  const cl = (x) => Math.max(0, Math.min(1, x));
+  const ease = (x) => { x = cl(x); return x * x * (3 - 2 * x); };
+  const rng = (s) => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const f1 = (x) => (Math.round(x * 10) / 10).toString();
+  let IUID = 0;
+  // S(t, svg) — показать кусок, когда прочитано не меньше t; только что открытый кусок проявляется анимацией
+  const illSVG = (k, p = 1, seen = p) => {
+    const S = (t, s) => (p + 1e-6 >= t ? (seen + 1e-6 < t ? `<g class="nw">${s}</g>` : s) : '');
+    return `<svg class="art ill" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(0 5)">${ILL[k](cl(p), S)}${p >= 1 ? S(1, `<circle cx="76" cy="24" r="2.3" fill="${IG}" stroke="${IC}" stroke-width=".8"/>`) : ''}</g></svg>`;
   };
-  // рисунок обложки, если он есть и книга не переключена на узор
+  const dots = (pts, r, c) => pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`).join('');
+  const env = (x, y, a, seal) => `<g transform="rotate(${a} ${x + 15} ${y + 10})"><rect x="${x}" y="${y}" width="30" height="20" rx="1.5" fill="${IC}" stroke="${IK}" stroke-width="1.1"/><path d="M${x + 0.5} ${y + 0.5}L${x + 15} ${y + 11}L${x + 29.5} ${y + 0.5}" stroke="${IK}" stroke-width="1.1" fill="none"/>${seal ? `<circle cx="${x + 15}" cy="${y + 11}" r="2.6" fill="${IA}"/>` : ''}</g>`;
+  const FROG = `<path d="M33 66C31 58 37 48 50 48S69 58 67 66C64 68 58 69 50 69S36 68 33 66Z" fill="${IK}"/><circle cx="41" cy="46" r="6" fill="${IK}"/><circle cx="59" cy="46" r="6" fill="${IK}"/><circle cx="41" cy="45.5" r="3.4" fill="${IC}"/><circle cx="59" cy="45.5" r="3.4" fill="${IC}"/><circle cx="41.6" cy="45.5" r="1.6" fill="${IK}"/><circle cx="58.4" cy="45.5" r="1.6" fill="${IK}"/><path d="M44 58C47 60 53 60 56 58" stroke="${IC}" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M33 66C27 67 24 64 22 66M67 66C73 67 76 64 78 66" stroke="${IK}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  const at = (x, y, s, g) => `<g transform="translate(${f1(x)} ${f1(y)}) scale(${s})">${g}</g>`;
+  const ILL = {
+    // «Повести Белкина» — метель стихает, сквозь снег проступает церковь, в конце в окнах свет
+    belkin: (p, S) => {
+      const r = rng(7), n = Math.round(4 + 32 * Math.pow(1 - p, 1.2));
+      let fl = ''; for (let i = 0; i < 36; i++) { const x = 18 + r() * 64, y = 15 + r() * 60, rr = 0.6 + r() * 1.2; if (i < n) fl += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(rr)}" fill="${IC}"/>`; }
+      const o = 0.12 + 0.88 * ease(p / 0.8), fog = 0.55 * (1 - ease(p / 0.9)), wind = cl(1 - p / 0.65);
+      return disc + `<g fill="${IK}" opacity="${f1(o * 100) / 100}"><rect x="40" y="54" width="20" height="20"/><path d="M37.5 55.5L50 46L62.5 55.5Z"/><rect x="46" y="38" width="8" height="9"/><path d="M50 25C55.5 30.5 57.5 34 54.5 38.5H45.5C42.5 34 44.5 30.5 50 25Z"/><path d="M50 17.5V25.5M47.2 20.4H52.8" stroke="${IK}" stroke-width="1.3" stroke-linecap="round" fill="none"/></g>
+        <path d="M46.8 74V65.5a3.2 3.2 0 0 1 6.4 0V74Z" fill="${IC}" opacity="${f1(o * 60) / 100}"/>` +
+        S(1, `<circle cx="44" cy="60" r="4.5" fill="${IG}" opacity=".28"/><circle cx="56" cy="60" r="4.5" fill="${IG}" opacity=".28"/><rect x="42.5" y="57.5" width="3" height="5" rx="1.5" fill="${IG}"/><rect x="54.5" y="57.5" width="3" height="5" rx="1.5" fill="${IG}"/>`) +
+        `<circle cx="50" cy="47" r="31" fill="#fff" opacity="${f1(fog * 100) / 100}"/><path d="M14 75C28 69 40 77 52 73S72 69 86 75V80H14Z" fill="${IC}"/>` +
+        (wind ? `<path d="M19 39c9-6 17 2 25-3M58 30c8-5 15 1 22-3M18 58c5-3 9 1 14-2M66 50c6-4 12 1 17-2M30 30c6-3 11 1 16-2" stroke="${IC}" stroke-width="1.7" fill="none" stroke-linecap="round" opacity="${f1(wind * 100) / 100}"/>` : '') + fl;
+    },
+    // «Пиковая дама» — три карты рубашкой вверх: тройка, семёрка… и вместо туза — дама
+    pikovaya: (p, S) => {
+      const back = `<rect x="38" y="31" width="24" height="35" rx="2.5" fill="${IA}" stroke="${IC}" stroke-width="1.2"/><rect x="41" y="34" width="18" height="29" rx="1.5" fill="none" stroke="${IC}" stroke-width=".7" opacity=".75"/><path d="M41 34L59 63M59 34L41 63M50 34L41 48.5L50 63L59 48.5Z" stroke="${IC}" stroke-width=".6" fill="none" opacity=".45"/>`;
+      const face = (t, red) => `<rect x="38" y="31" width="24" height="35" rx="2.5" fill="${IC}" stroke="${IK}" stroke-width="1.2"/><text x="41.5" y="38.5" font-size="6" font-weight="800" font-family="Manrope,system-ui,sans-serif" fill="${red ? IA : IK}">${t}</text><text x="50" y="55" font-size="15" font-weight="800" text-anchor="middle" font-family="Manrope,system-ui,sans-serif" fill="${red ? IA : IK}">${t}</text>`;
+      const queen = `<rect x="38" y="31" width="24" height="35" rx="2.5" fill="${IC}" stroke="${IK}" stroke-width="1.2"/><text x="41.5" y="38.5" font-size="6" font-weight="800" font-family="Manrope,system-ui,sans-serif" fill="${IK}">Д</text><path d="M50 41C54.5 46 58.5 48.5 58.5 52.5C58.5 55.7 55.5 57 52.8 55.2L54.6 59.8H45.4L47.2 55.2C44.5 57 41.5 55.7 41.5 52.5C41.5 48.5 45.5 46 50 41Z" fill="${IK}"/><path d="M45 39.5l2 2.2 3-3.2 3 3.2 2-2.2v3.5H45Z" fill="${IG}"/>`;
+      const card = (a, t, open, body) => `<g transform="rotate(${a} 50 82)">${open ? body : back}</g>`;
+      return disc + card(-23, .25, p >= .25, S(.25, face('3'))) + card(23, .6, p >= .6, S(.6, face('7', true))) + card(0, 1, p >= 1, S(1, queen));
+    },
+    // «Вий» — меловой круг замыкается, веко поднимается; открытый глаз — только у дочитавших
+    viy: (p, S) => {
+      const o = 0.03 + 0.97 * ease(p), id = 'vy' + (++IUID), T = `translate(0 44) scale(1 ${f1(o * 100) / 100}) translate(0 -44)`;
+      const eye = 'M22 44C32 31 68 31 78 44C68 57 32 57 22 44Z', len = 163.4;
+      const lashes = p >= 1 ? '' : [30, 37, 44, 50, 56, 63, 70].map((x) => `<path d="M${x} ${f1(44 + 3 * o)}l${x < 50 ? -1 : x > 50 ? 1 : 0} 3.2" stroke="${IK}" stroke-width="1.2" stroke-linecap="round"/>`).join('');
+      return disc + `<circle cx="50" cy="47" r="27" fill="none" stroke="${IC}" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="${f1(len * (0.08 + 0.92 * p))} ${len}" transform="rotate(-90 50 47)"/>
+        <clipPath id="${id}"><path d="${eye}" transform="${T}"/></clipPath><path d="${eye}" transform="${T}" fill="${IC}"/>
+        <g clip-path="url(#${id})"><circle cx="50" cy="44" r="9" fill="${IA}"/><circle cx="50" cy="44" r="4.2" fill="${IK}"/><circle cx="47.5" cy="41.5" r="1.5" fill="${IC}"/></g>
+        <path d="M22 44C32 31 68 31 78 44" transform="${T}" stroke="${IK}" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M22 44C32 57 68 57 78 44" transform="${T}" stroke="${IK}" stroke-width="1.2" fill="none" opacity=".7"/>${lashes}` +
+        S(1, [[27, 36, -3, -3.5], [33, 32, -2, -4], [41, 29.5, -1, -4.5], [50, 28.5, 0, -4.8], [59, 29.5, 1, -4.5], [67, 32, 2, -4], [73, 36, 3, -3.5]].map(([x, y, dx, dy]) => `<path d="M${x} ${y}l${dx} ${dy}" stroke="${IK}" stroke-width="1.6" stroke-linecap="round"/>`).join('') + dots([[24, 62], [76, 62], [50, 74]], 1.1, IC));
+    },
+    // «Старосветские помещики» — банки с вареньем наполняются, в конце возвращается серая кошечка
+    starosvet: (p, S) => {
+      const jar = (x, t) => { const f = cl((p - t) / 0.2), h = 14; return `<rect x="${x}" y="52" width="11" height="${h}" rx="2.2" fill="${IC}" stroke="${IK}" stroke-width="1"/>${f ? `<rect x="${x + 1.2}" y="${f1(53.2 + (h - 2.4) * (1 - f))}" width="8.6" height="${f1((h - 2.4) * f)}" rx="1.4" fill="${IA}"/>` : ''}<path d="M${x - 0.8} 52.5h12.6v-2.6c-1.6-1.2-3.4-1.6-6.3-1.6s-4.7.4-6.3 1.6z" fill="${f >= 1 ? IC : IK2}" stroke="${IK}" stroke-width=".8"/>${f >= 1 ? `<path d="M${x} 52.5l1.4 1.8 1.4-1.8 1.4 1.8 1.4-1.8 1.4 1.8 1.4-1.8 1.4 1.8" stroke="${IK}" stroke-width=".6" fill="none"/>` : ''}`; };
+      const CAT = `<path d="M34 75C28 75 26 67 28 59C29 53 32 49 34 45.5L32.5 35L37.8 39.2H43.2L48.5 34.5L47.5 45.5C50.5 50 52.5 57 51.5 64.5C50.8 71 47.5 75 42.5 75Z" fill="${IK}"/><path d="M50 71C59 73 62 66 57.5 61.5" stroke="${IK}" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="37.6" cy="45" r="1.2" fill="${IG}"/><circle cx="43.6" cy="45" r="1.2" fill="${IG}"/>`;
+      return disc + `<path d="M14 66.5H86" stroke="${IK}" stroke-width="1.6"/><path d="M17 66.5v4M83 66.5v4" stroke="${IK2}" stroke-width="1.4"/>` + jar(16.5, 0.02) + jar(28.5, 0.25) + jar(40.5, 0.5) + jar(52.5, 0.74) + S(1, at(46.4, 19.6, 0.63, CAT));
+    },
+    // «Капитанская дочка» — Белогорская крепость строится бревно за бревном: частокол, ворота, башня и флаг
+    kd: (p, S) => {
+      const slots = [42, 36, 58, 30, 64, 24, 70, 19, 75], n = 2 + Math.round(7 * cl(p / 0.6));
+      const log = (x) => `<path d="M${x} 75V58.5l2.3-3.5 2.3 3.5V75Z" fill="${IK}"/>`;
+      return disc + S(1, `<rect x="61" y="33" width="11" height="24" fill="${IK}"/><path d="M59.5 33.5L66.5 26L73.5 33.5Z" fill="${IK}"/><rect x="65" y="38" width="3" height="4" rx="1" fill="${IG}"/><path d="M66.5 26V15" stroke="${IK}" stroke-width="1.1"/><path d="M66.8 15.5C70 14 72 17.5 75.5 16V21C72 22.5 70 19 66.8 20.5Z" fill="${IA}"/>`) +
+        `<path d="M14 75H86" stroke="${IK2}" stroke-width="1.4"/><path d="M14 75.5C26 72.5 40 76.5 52 74.5S74 72.5 86 75.5V79H14Z" fill="${IC}"/>` + slots.slice(0, n).map(log).join('') +
+        S(0.6, `<rect x="46.6" y="55" width="2.2" height="20" fill="${IK}"/><rect x="51.2" y="55" width="2.2" height="20" fill="${IK}"/><rect x="45.6" y="54" width="8.8" height="2.4" rx=".8" fill="${IK}"/><rect x="48.8" y="58" width="2.4" height="17" fill="${IK2}"/>`);
+    },
+    // «Дубровский» — дуб набирает крону, а в дупле в конце блестит кольцо
+    dub: (p, S) => {
+      const cr = [[50, 44, 14, 0], [36, 38, 12, 0.12], [64, 38, 12, 0.24], [50, 30, 15, 0.36], [42, 25, 10, 0.48], [59, 25, 10, 0.6], [30, 49, 9, 0.72], [70, 49, 9, 0.84]];
+      const crown = cr.map(([x, y, r, t]) => { const g = t === 0 ? 0.35 + 0.65 * ease(p / 0.12) : ease((p - t) / 0.14); return g ? `<circle cx="${x}" cy="${y}" r="${f1(r * g)}" fill="rgba(30,34,48,.52)"/>` : ''; }).join('');
+      return disc + `<path d="M14 75H86" stroke="${IK2}" stroke-width="1.4"/>` + crown +
+        `<path d="M44 75C46 66 45.5 57 44 50L40 45L46 47.5L50 42L53.5 47.5L60 45L56 50C54.5 57 54 66 56 75Z" fill="${IK}"/><ellipse cx="50" cy="61" rx="3.4" ry="5" fill="#141620"/>` +
+        S(1, `<circle cx="50" cy="61" r="2" fill="none" stroke="${IG}" stroke-width="1.3"/><path d="M52.6 57.6l1.6-1.6M53.4 60.2h2" stroke="${IG}" stroke-width=".8" stroke-linecap="round"/>` + dots([[34, 52], [66, 52], [46, 33]], 1.4, IG));
+    },
+    // «Мёртвые души» — реестр заполняется фамилиями, в конце печать и бричка
+    mertvye: (p, S) => {
+      const r = rng(5), n = Math.round(7 * p);
+      let ln = '';
+      for (let i = 0; i < 7; i++) { const y = 32 + i * 5.2, len = 14 + r() * 10; if (i < n) ln += S((i + 1) / 7 - 0.001, `<text x="37.6" y="${f1(y + 1)}" font-size="3" font-weight="800" font-family="Manrope,system-ui,sans-serif" fill="${IK}">${i + 1}.</text><path d="M41.5 ${f1(y)}${Array.from({ length: Math.round(len / 3) }, (_, k) => `q.75 ${k % 2 ? 1.3 : -1.3} 1.5 0t1.5 0`).join('')}" stroke="${IK}" stroke-width=".8" fill="none" stroke-linecap="round"/>`); }
+      return disc + `<g transform="rotate(-5 50 46)"><rect x="33" y="20" width="34" height="50" rx="1.5" fill="${IC}" stroke="${IK2}" stroke-width="1"/><text x="50" y="26.6" font-size="3.4" font-weight="800" letter-spacing=".5" text-anchor="middle" font-family="Manrope,system-ui,sans-serif" fill="${IK}">РЕЕСТРЪ</text><path d="M41 28.4H59" stroke="${IK2}" stroke-width=".7"/>${ln}${S(1, `<circle cx="60" cy="63" r="4.4" fill="none" stroke="${IA}" stroke-width="1.2"/><circle cx="60" cy="63" r="2.4" fill="${IA}" opacity=".8"/>`)}</g>` +
+        S(1, `<path d="M37 73.5h21l-2.5 4.5H40Z" fill="${IK}"/><path d="M38.5 73.5c0-5 4-7.5 9-7.5v7.5Z" fill="${IK}"/><path d="M58 75.5h8" stroke="${IK}" stroke-width="1.1" stroke-linecap="round"/><circle cx="41" cy="79" r="2.7" fill="${IK}"/><circle cx="54" cy="79" r="2.7" fill="${IK}"/><circle cx="41" cy="79" r="1" fill="${IC}"/><circle cx="54" cy="79" r="1" fill="${IC}"/>`);
+    },
+    // «Бедные люди» — роман в письмах: конверты складываются в стопку, в конце их перевязывает лента
+    bl: (p, S) => {
+      const L = [[35, 52, -4, 0], [33, 46.5, 6, 0.25], [36, 41, -8, 0.42], [34, 35.5, 4, 0.6], [35, 30, -3, 0.8]];
+      return disc + L.map(([x, y, a, t], i) => S(t, env(x, y, a, i === 4 || (p < 1 && i === L.filter((q) => p >= q[3]).length - 1)))).join('') +
+        S(1, `<rect x="48.6" y="28" width="2.8" height="46" fill="${IA}" opacity=".92"/><path d="M50 30C44 23 40 26 44.5 30.5ZM50 30C56 23 60 26 55.5 30.5Z" fill="${IA}"/><circle cx="50" cy="30" r="1.6" fill="${IA}"/><path d="M70 66V56" stroke="${IK}" stroke-width="1"/><circle cx="70" cy="54.5" r="2.6" fill="${IA}"/><circle cx="72.5" cy="56.5" r="1.8" fill="${IA}"/><path d="M70 62l-3-2" stroke="${IK}" stroke-width="1"/>`);
+    },
+    // «Дворянское гнездо» — свивается гнездо, появляются яйца, в конце поёт соловей
+    gnezdo: (p, S) => {
+      const EGG = [[50, 44, 7, 8.6, -12, 0.4], [41, 46, 6.4, 8, -24, 0.6], [59.5, 46, 6.4, 8, 16, 0.78]];
+      return disc + `<path d="M12 60C30 58 46 66 88 50" stroke="${IK}" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M76 54c4-6 10-6 12-4-3 4-7 5-12 4zM20 59c-2-6 1-10 4-10 1 4 0 8-4 10z" fill="${IK}"/>` +
+        EGG.map(([x, y, rx, ry, a, t]) => S(t, `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${IC}" transform="rotate(${a} ${x} ${y})"/>`)).join('') +
+        S(0.15, `<path d="M28 48C29 60 38 66 50 66S71 60 72 48C64 53 36 53 28 48Z" fill="${IK}"/><path d="M31 53C40 57 60 57 69 53M34 58C42 61 58 61 66 58M30 50L36 56M38 53L44 60M50 54V63M62 53L56 60M70 50L64 56" stroke="${IC}" stroke-width=".9" fill="none" opacity=".55"/>`) +
+        S(1, `<g transform="translate(0 -2)"><ellipse cx="78" cy="44" rx="5.2" ry="3.8" fill="${IK}"/><circle cx="82.5" cy="40.5" r="2.6" fill="${IK}"/><path d="M84.8 40.2l2.4.6-2.4.9Z" fill="${IG}"/><path d="M73.2 44.5l-4.4 2.4 1-3.6Z" fill="${IK}"/><circle cx="83.2" cy="39.8" r=".55" fill="${IC}"/></g><path d="M68 30v-5.5l3-1v5.5M68 30a1.4 1 0 1 1-1.4-1 1.4 1 0 0 1 1.4 1M71 29a1.4 1 0 1 1-1.4-1" stroke="${IC}" stroke-width=".9" fill="${IC}"/>`);
+    },
+    // «Семейное счастие» — самовар разгорается, закипает, в конце на столе две чашки
+    ss: (p, S) => {
+      const heat = ease((p - 0.1) / 0.5);
+      const BODY = 'M40 70C34 64 34 46 42 40H58C66 46 66 64 60 70Z';
+      const cup = (x) => `<path d="M${x} 68h8l-1 5.5h-6Z" fill="${IC}" stroke="${IK}" stroke-width=".9"/><path d="M${x + 8} 69.5c2.2 0 2.2 2.6 0 2.6" stroke="${IK}" stroke-width=".9" fill="none"/><path d="M${x - 2} 74.2h12" stroke="${IK}" stroke-width="1.2" stroke-linecap="round"/>`;
+      return disc + `<path d="M14 75H86" stroke="${IK2}" stroke-width="1.4"/><path d="M38 75L41 70H59L62 75Z" fill="${IK}"/><path d="${BODY}" fill="${IK2}"/>${heat ? `<path d="${BODY}" fill="${IG}" opacity="${f1(heat * 100) / 100}"/>` : ''}<path d="M42 40C42 37 44 35 46 35H54C56 35 58 37 58 40Z" fill="${IK}"/>
+        <path d="M36 50C30 50 30 58 36 58M64 50C70 50 70 58 64 58" stroke="${IK}" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M50 62V65H56V67" stroke="${IK}" stroke-width="2" fill="none" stroke-linejoin="round"/>
+        <path d="M44 35C43 30 45 27 50 27S57 30 56 35Z" fill="${IC}"/><circle cx="50" cy="25.5" r="2" fill="${IC}"/><path d="M46 31h8" stroke="${IA}" stroke-width="1.6"/>` +
+        S(0.25, `<path d="M45 72.5h10" stroke="${IA}" stroke-width="1.8" stroke-linecap="round"/><circle cx="50" cy="72.5" r="3.4" fill="${IA}" opacity=".3"/>`) + S(0.25, `<path d="M41 48C41.5 44 43 42 45 41.5" stroke="${IC}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`) +
+        S(0.6, `<path d="M47 21c-3-3 2-5-1-9M53 21c-3-3 2-5-1-9" stroke="${IC}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`) +
+        S(1, `<path d="M33 26c-3-3 2-5-1-9M68 26c-3-3 2-5-1-9" stroke="${IC}" stroke-width="1.5" fill="none" stroke-linecap="round"/>` + cup(19) + cup(73));
+    },
+    // «Отцы и дети» — пруд: на кувшинках появляются лягушки Базарова, в конце прилетает стрекоза
+    od: (p, S) => {
+      const pad = (x, y) => `<path d="M${x} ${y}m-7 0a7 2.6 0 1 0 14 0a7 2.6 0 1 0-14 0Z" fill="rgba(30,34,48,.55)"/><path d="M${x} ${y}l5.5-1.8" stroke="${IL}" stroke-width=".9"/>`;
+      return disc + `<path d="M17 70C17 62 31 58 50 58S83 62 83 70C83 76 70 79 50 79S17 76 17 70Z" fill="${IK2}"/><path d="M24 66q4-1.6 8 0M58 74q4-1.6 8 0M44 63q3-1.2 6 0" stroke="${IL}" stroke-width="1" fill="none" stroke-linecap="round"/>
+        <path d="M22 62V38M26 62V44M19 62V47" stroke="${IK}" stroke-width="1.2"/><rect x="20.7" y="37" width="2.6" height="7" rx="1.3" fill="${IK}"/><rect x="24.7" y="43" width="2.6" height="6" rx="1.3" fill="${IK}"/>` +
+        S(0.1, pad(42, 68.5)) + S(0.25, at(30.5, 47, 0.46, FROG)) + S(0.45, pad(66, 72)) + S(0.6, at(56, 52, 0.4, FROG)) +
+        S(1, `<circle cx="73" cy="64" r="2.4" fill="${IA}" opacity=".85"/><circle cx="73" cy="64" r="1" fill="${IG}"/><g transform="rotate(-14 62 32)"><path d="M54 32H70" stroke="${IK}" stroke-width="1.3" stroke-linecap="round"/><ellipse cx="60" cy="29.4" rx="4.5" ry="1.6" fill="${IC}" opacity=".9"/><ellipse cx="60" cy="34.6" rx="4.5" ry="1.6" fill="${IC}" opacity=".9"/><ellipse cx="65" cy="29.8" rx="3.4" ry="1.3" fill="${IC}" opacity=".9"/><ellipse cx="65" cy="34.2" rx="3.4" ry="1.3" fill="${IC}" opacity=".9"/></g>`);
+    },
+    // «Преступление и наказание» — в окнах Петербурга зажигается свет, в конце над крышами рассвет
+    pn: (p, S) => {
+      const W = [[20, 60, 0.05], [28, 60, 0.2], [20, 70, 0.35], [28, 70, 0.5], [50, 62, 0.12], [58, 62, 0.28], [66, 62, 0.44], [74, 62, 0.6], [50, 72, 0.72], [74, 72, 0.86]];
+      return disc + (p >= 1 ? S(1, `<circle cx="50" cy="47" r="31" fill="${IG}" opacity=".3"/><circle cx="36" cy="46" r="8" fill="${IG}"/><path d="M24 40l-3-2M36 34v-4M48 40l3-2" stroke="${IG}" stroke-width="1.4" stroke-linecap="round"/>`) : `<path d="M63 26A9 9 0 1 0 72 36A7 7 0 1 1 63 26Z" fill="${IC}"/>`) +
+        `<path d="M12 80V54L30 42L48 54V80Z" fill="${IK}"/><path d="M42 80V48L62 34L82 48V80Z" fill="${IK}"/><rect x="72" y="32" width="5" height="10" fill="${IK}"/>
+        <path d="M55 52V45L62 40L69 45V52Z" fill="${IG}"/><path d="M62 40V52M55.5 46H68.5" stroke="${IK}" stroke-width="1.2"/>` +
+        W.map(([x, y, t]) => p >= t ? S(t, `<rect x="${x}" y="${y}" width="4" height="5" fill="${IG}"/>`) : `<rect x="${x}" y="${y}" width="4" height="5" fill="rgba(255,255,255,.1)"/>`).join('');
+    },
+    // «Вешние воды» — ветка зацветает почка за почкой, в конце лепестки плывут по воде
+    vv: (p, S) => {
+      const F = [[26, 31, 1, 0.06], [36, 36, 1.2, 0.18], [54, 30, 1, 0.3], [47, 45, 1.3, 0.42], [70, 40, 1.1, 0.56], [62, 58, 1, 0.7], [72, 70, 0.9, 0.84]];
+      const flower = (s) => [0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-3.3" rx="2.3" ry="3.2" transform="rotate(${a})" fill="${IC}"/>`).join('') + `<circle r="1.6" fill="${IG}"/>`;
+      return disc + `<path d="M18 30C34 34 46 40 56 50S70 66 74 72" stroke="${IK}" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M40 39C44 32 50 30 54 30M58 52C64 50 68 46 70 40" stroke="${IK}" stroke-width="1.5" fill="none" stroke-linecap="round"/>` +
+        F.map(([x, y, s, t]) => { const g = ease((p - t) / 0.12); return `<g transform="translate(${x} ${y}) scale(${f1(s * (0.3 + 0.7 * g) * 100) / 100})">${g > 0 ? flower() : `<circle r="2.2" fill="${IC}" stroke="${IK2}" stroke-width=".8"/>`}</g>`; }).join('') +
+        `<path d="M18 74q5-3 10 0t10 0t10 0M44 79q5-3 10 0t10 0t10 0" stroke="${IC}" stroke-width="1.5" fill="none" stroke-linecap="round"/>` +
+        S(1, [[30, 72, 20], [52, 77, -30], [64, 73, 50], [40, 60, 10]].map(([x, y, a]) => `<ellipse cx="${x}" cy="${y}" rx="2" ry="1.1" transform="rotate(${a} ${x} ${y})" fill="${IC}"/>`).join(''));
+    },
+    // «Анна Каренина» — поезд приближается из метели, фонарь разгорается
+    ak: (p, S) => {
+      const e = ease(p), s = 0.38 + 0.62 * e, ay = 61 + 13 * e;
+      const smoke = [[54, 19, 5], [62, 15, 6.5], [72, 17, 4.5], [78, 12, 3]].slice(0, 1 + Math.round(3 * p)).map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${IC}"/>`).join('');
+      const r = rng(3); let sn = ''; for (let i = 0; i < 9; i++) { const x = 20 + r() * 60, y = 18 + r() * 40; sn += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(0.7 + r() * 0.6)}" fill="${IC}"/>`; }
+      return disc + `<path d="M30 80L46 58M70 80L54 58M36 72H64M40 67H60M43 62.5H57" stroke="${IK2}" stroke-width="1.4"/>` +
+        `<g transform="translate(50 ${f1(ay)}) scale(${f1(s * 100) / 100}) translate(-50 -74)"><circle cx="50" cy="51" r="${f1(9 + 9 * e)}" fill="${IG}" opacity="${f1((0.12 + 0.28 * e) * 100) / 100}"/>
+        <rect x="34" y="38" width="32" height="28" rx="4" fill="${IK}"/><circle cx="50" cy="51" r="11" fill="${IK}" stroke="${IC}" stroke-width="1.4"/><circle cx="50" cy="51" r="5.5" fill="${IG}"/>
+        <rect x="44" y="27" width="12" height="11" fill="${IK}"/><rect x="42" y="25" width="16" height="3.5" rx="1" fill="${IK}"/><path d="M34 66L30 74H70L66 66Z" fill="${IK}"/><path d="M38 70H62" stroke="${IA}" stroke-width="1.6"/><circle cx="40" cy="42" r="1.4" fill="${IA}"/><circle cx="60" cy="42" r="1.4" fill="${IA}"/>${smoke}</g>` +
+        S(1, sn);
+    },
+    // «Дама с собачкой» — над Ялтой поднимается парус, на набережную выходит белый шпиц, в конце закат
+    chekhov: (p, S) => {
+      const dx = 14 * (1 - ease((p - 0.4) / 0.6));
+      const DOG = `<rect x="41" y="66" width="3.4" height="8" rx="1.5" fill="${IC}"/><rect x="47" y="67" width="3.4" height="7.5" rx="1.5" fill="${IC}"/><rect x="55" y="67" width="3.4" height="7.5" rx="1.5" fill="${IC}"/><rect x="60" y="66" width="3.4" height="8" rx="1.5" fill="${IC}"/><ellipse cx="51" cy="63" rx="14" ry="8.5" fill="${IC}"/><circle cx="38.5" cy="56" r="6" fill="${IC}"/><circle cx="41.5" cy="53" r="4" fill="${IC}"/><path d="M60.5 51L62 43.5L66 50ZM66 50.5L70 44.5L70.5 52Z" fill="${IC}"/><circle cx="65.5" cy="56" r="7.2" fill="${IC}"/><ellipse cx="71.5" cy="58.5" rx="3.6" ry="2.6" fill="${IC}"/><circle cx="66" cy="54.8" r="1.2" fill="${IK}"/><circle cx="74.6" cy="57.8" r="1.2" fill="${IK}"/><path d="M60 61.5C62.5 63.5 66 63.8 68.5 62.5" stroke="${IA}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+      return disc + S(1, `<path d="M56 52a10 10 0 0 1 20 0Z" fill="${IG}"/><path d="M40 30l3 2 3-2M48 24l2.4 1.6 2.4-1.6" stroke="${IK2}" stroke-width="1.1" fill="none" stroke-linecap="round"/>`) +
+        `<path d="M16 56q6-3 12 0t12 0t12 0t12 0t12 0t12 0" stroke="${IK2}" stroke-width="1.4" fill="none"/>` + S(0.15, `<path d="M26 51L33 36L35 51Z" fill="${IC}"/><path d="M24 52H37" stroke="${IK}" stroke-width="1.2"/>`) +
+        `<path d="M14 76H86" stroke="${IK}" stroke-width="1.6"/>` + [18, 30, 42, 54, 66, 78].map((x) => `<path d="M${x} 76V68M${x - 3} 68H${x + 3}" stroke="${IK}" stroke-width="1.3"/>`).join('') +
+        S(0.4, `<g transform="translate(${f1(dx)} 0)">${DOG}</g>`);
+    }
+  };
   const illOf = (b) => { if (!b || b.ill === false) return null; const w = workOf(b); return w && ILL[w] ? w : null; };
+  const coverP = (b) => (!b.status || b.reads > 0 || b.status === 'shelf') ? 1 : Math.min(1, Math.max(0, (b.pos && b.pos.pct) || 0));
   // на обложку идёт короткое название: без подзаголовка и не длиннее 44 знаков
   const COVER_MAX = 44;
   function cvT(t) {
@@ -222,10 +291,6 @@
   const isBand = (m) => m === 'band' || m === 'band2';
   // размер знака на маленьких обложках (карточка книги, тумбочка)
   const mkSt = (m, s) => isBand(m) ? (m === 'band' ? `height:${Math.round(s * 0.6)}px` : '') : m === 'diamond' ? `width:${s - 2}px;height:${s - 2}px;margin-left:-${(s - 2) / 2}px` : `width:${s}px;height:${s}px;margin-left:-${s / 2}px`;
-  // воск: парафиновая свеча теряет ~7 г в час (лабораторные замеры 7,08–7,13 г/ч),
-  // обычная хозяйственная свеча весит ~55 г — это около 8 часов чтения
-  const WAX = { gph: 7, candle: 55 };
-  const waxOf = (min) => (min || 0) / 60 * WAX.gph;
   const gText = (g) => (g < 10 ? (Math.round(g * 10) / 10).toFixed(1).replace('.', ',').replace(',0', '') : num(g)) + ' г';
   const num = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   const pl = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c; };
@@ -261,11 +326,6 @@
     quote: svg('M7 8h4v5c0 2.5-1.5 4-4 5M15 8h4v5c0 2.5-1.5 4-4 5'),
     user: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
     pin: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5l4 6 4-6"/><circle cx="12" cy="15" r="6"/><path d="M12 12l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" fill="currentColor" stroke-width="1"/></svg>'
-  };
-  // свеча; level — сколько воска осталось (1 — целая, 0 — огарок)
-  const candle = (lit, w = 26, h = 40, level = 1) => {
-    const sh = Math.round((1 - Math.max(0, Math.min(1, level))) * 15 * 10) / 10;
-    return `<svg aria-hidden="true" width="${w}" height="${h}" viewBox="0 0 26 40"><g${sh ? ` transform="translate(0 ${sh})"` : ''}>${lit ? '<circle class="halo2" cx="13" cy="10" r="11" fill="#F3D58C"/><path class="flame" d="M13 2 C16.5 6.5 17.5 9.5 15.8 12.6 C15 14 11 14 10.2 12.6 C8.5 9.5 9.5 6.5 13 2 Z" fill="#F7C26B"/>' : ''}<path d="M13 13.5 V16" stroke="#3D3A36" stroke-width="1.4" stroke-linecap="round"/></g><rect x="8" y="${16 + sh}" width="10" height="${22 - sh}" rx="2.5" fill="${lit ? '#F2EFE8' : '#555B70'}"/><path d="M8 ${21 + sh} C10 ${22.5 + sh} 11 ${20 + sh} 13 ${21.5 + sh}" stroke="${lit ? '#DCD6CA' : '#474C60'}" stroke-width="1.2" fill="none"/>${sh > 2 ? `<path d="M5 38.5 H21" stroke="${lit ? '#DCD6CA' : '#474C60'}" stroke-width="1.4" stroke-linecap="round"/><path d="M8.5 37.5 C7 36 6.5 37.5 5.5 38.5" stroke="${lit ? '#E8E2D6' : '#555B70'}" stroke-width="1.3" fill="none" stroke-linecap="round"/>` : ''}</svg>`;
   };
   // значки — эмалевые пины: только сам символ, золотой ободок, эмаль; неполученный — оттиск в бархате
   const GOLD = '#E9C96F', GOLD2 = '#B8893A';
@@ -407,9 +467,9 @@
   function pin3dSheet(k) {
     const c = colById(k); if (!c) return;
     const st = colStat(c, workMap()), on = badgeOn(c.k, st), bd = (P().badges || {})[c.k], left = Math.max(0, st.all - st.done);
-    sheet(`${pin3dHTML(c, on)}<div class="p3cap"><h2>${esc(c.t)}</h2><p class="sub">${on ? `Значок получен${bd ? ' ' + dayText(bd, true) : ''}` : left ? `Ещё ${left} ${pl(left, 'книга', 'книги', 'книг')} — и значок твой` : 'Почти готово'}</p></div>
-      <div class="btns"><button class="btn s sm" data-act="col-open" data-k="${esc(c.k)}">Открыть подборку</button></div>`, 'Значок');
-    pin3dStart();
+    sheet(`${RETRO() ? '<div class="r3pin" id="r3pin"><canvas></canvas></div>' : pin3dHTML(c, on)}<div class="p3cap"><h2>${esc(c.t)}</h2><p class="sub">${on ? `Значок получен${bd ? ' ' + dayText(bd, true) : ''}` : left ? `Ещё ${left} ${pl(left, 'книга', 'книги', 'книг')} — и значок твой` : 'Почти готово'}</p></div>
+      <div class="btns"><button class="btn s sm" data-act="col-open" data-k="${esc(c.k)}">Подборка</button>${on ? (pinsOf()[c.k] ? `<button class="btn s sm" data-act="bc-unpin" data-k="${esc(c.k)}">На картонку</button>` : `<button class="btn p sm" data-act="bc-pin" data-k="${esc(c.k)}">На сумку</button>`) : ''}</div>`, 'Значок');
+    if (RETRO()) r3StartPin(c, on); else pin3dStart();
   }
   const PLANT = '<svg class="plant" aria-hidden="true" width="44" height="70" viewBox="0 0 44 70"><path d="M22 44 C18 30 8 26 4 16 C14 18 20 28 22 40 Z" fill="#7FBF9A"/><path d="M22 44 C26 28 36 22 40 10 C30 14 24 26 22 40 Z" fill="#94D1AE"/><path d="M22 44 C21 32 22 20 22 6 C25 18 25 32 22 44 Z" fill="#6AAE88"/><path d="M10 44 H34 L31 70 H13 Z" fill="#E59A7E"/><rect x="8" y="42" width="28" height="6" rx="2" fill="#F0B095"/></svg>';
   const INK = { clay: ['#A8473A', 'Терракота'], graphite: ['#3D4152', 'Графит'], blue: ['#2F5C8A', 'Синие'], green: ['#3E7A5A', 'Зелёные'] };
@@ -523,7 +583,7 @@
   function rvShow() {
     const id = RV.q[RV.k], m = id && Store.S.marks.get(id);
     let html;
-    if (!m) html = `<div class="rvdone"><div class="rvstar">${I.spark || '✦'}</div><h2>Готово!</h2><p class="sub">Вспомнил${RV.ok ? ': ' + RV.ok : ''}${RV.bad ? ' · ещё раз: ' + RV.bad : ''}. Следующие повторения разложены по дням — так слова запоминаются надолго</p></div><button class="btn p" data-act="sheet-close">Закрыть</button>`;
+    if (!m) html = `<div class="rvdone"><div class="rvstar">${I.spark || '✦'}</div><h2>Готово!</h2><p class="sub">Вспомнил${RV.ok ? ': ' + RV.ok : ''}${RV.bad ? ' · ещё раз: ' + RV.bad : ''}</p></div><button class="btn p" data-act="sheet-close">Закрыть</button>`;
     else html = `<div class="rvtop"><span>${RV.k + 1} из ${RV.q.length}</span><i class="rvbar"><b style="width:${(RV.k / RV.q.length * 100).toFixed(1)}%"></b></i></div>
       <button class="fcard" data-act="rv-flip" aria-label="Перевернуть карточку"><div class="fc fr"><span class="wlang">${esc(LANGN[m.lang || 'ru'] || '')}</span><b>${esc(m.text)}</b>${m.ctx ? `<p>${markWord(m.ctx, m.text)}</p>` : ''}<small>нажми, чтобы проверить себя</small></div>
         <div class="fc bk"><b>${m.tr ? esc(m.tr) : '<span style="opacity:.6">перевод не записан</span>'}</b>${m.note ? `<p>${esc(m.note)}</p>` : ''}<small>${esc(m.text)}</small></div></button>
@@ -553,11 +613,9 @@
   const shelfW = () => contentW() - 24;
   const pctOf = (b) => Math.round(Math.min(1, Math.max(0, (b.pos && b.pos.pct) || 0)) * 100);
   const today = () => Store.today();
-  // минуты чтения за всё время и воск
+  // минуты чтения за всё время
   const totalMin = () => Math.max(P().totalMin || 0, Object.values(P().days || {}).reduce((s, x) => s + x, 0), Store.books().reduce((s, b) => s + (b.minutes || 0), 0));
-  function waxState(extraMin = 0) { const g = waxOf(totalMin() + extraMin), n = Math.floor(g / WAX.candle); return { g, n, level: 1 - (g - n * WAX.candle) / WAX.candle }; }
   const readMin = (b) => Math.max(0, (b.minutes || 0) - (isRe(b) ? b.reMin0 || 0 : 0));
-  const waxLine = (min) => `свеча горела ${fmtMin(min)} · растаяло ${gText(waxOf(min))} воска`;
   // ---------- подборки: произведения, связь с книгами ----------
   const CAT = window.CATALOG || { works: {}, cols: [] };
   // старые бесплатные тексты на языке оригинала — тоже засчитываются своим произведениям
@@ -603,6 +661,7 @@
   const badgeOn = (k, st) => !!(P().badges || {})[k] || ((st = st || colStat(k)), st.all >= minAll(st.c) && st.done === st.all);
   // выдаёт значки за только что закрытые подборки
   function checkBadges() {
+    pinsOf();
     const m = workMap(), bd = { ...(P().badges || {}) }, won = [];
     for (const c of allCols()) { if (bd[c.k]) continue; const st = colStat(c, m); if (st.all >= minAll(c) && st.done === st.all) { bd[c.k] = today(); won.push(c.k); } }
     if (won.length) Store.saveProfile({ badges: bd }, { quiet: true });
@@ -628,13 +687,13 @@
   function render() {
     if (readerOpen) return;
     let scr = $('#screen');
-    if (!scr) { scr = document.createElement('div'); scr.id = 'screen'; scr.style.cssText = 'flex:1 1 auto;display:flex;flex-direction:column;min-height:0'; app.prepend(scr); bindDrag(scr); const bt = $('#boot'); if (bt) bt.remove(); }
+    if (!scr) { scr = document.createElement('div'); scr.id = 'screen'; scr.style.cssText = 'flex:1 1 auto;display:flex;flex-direction:column;min-height:0'; app.prepend(scr); bindDrag(scr); bindPinDrag(scr); const bt = $('#boot'); if (bt) bt.remove(); }
     const old = $('.scr', scr); const keep = old && scr.dataset.v === V.name + (V.id || '') ? old.scrollTop : 0;
     const f = { shelf: rShelf, book: rBook, quotes: rQuotes, profile: rProfile, import: rImport, finished: rFinished, cols: rCols, col: rCol }[V.name] || rShelf;
     const fresh = scr.dataset.v !== V.name + (V.id || ''), TABN = ['shelf', 'cols', 'quotes', 'profile'];
     const from = TABN.indexOf(scr.dataset.n || ''), to = TABN.indexOf(V.name);
     scr.innerHTML = f();
-    fitTitles(scr);
+    fitTitles(scr); if (V.name === 'shelf') fitForest(scr); retroAfter(scr);
     if (fresh && scr.dataset.v && !reduceMo()) {
       const dir = from >= 0 && to >= 0 && from !== to ? (to > from ? 1 : -1) : 0;
       scr.style.setProperty('--sx', dir * 22 + 'px');
@@ -726,25 +785,25 @@
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5A5F70" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M9 6l6 6-6 6"/></svg></button>`;
   }
   // книга лежит плашмя: корешок с названием; толщина — от числа страниц
-  const lyLen = (b) => Math.round(spH(b) * 0.58);
+  const lyLen = (b) => Math.round(spH(b) * 0.38);
   function lyingHTML(b, cls) {
-    const sc = spSc(), len = lyLen(b), th = Math.max(8, Math.round(spW(b.pages) * 0.6)), dx = ((hash(b.id) % 7) - 3) * sc;
+    const sc = spSc(), len = lyLen(b), th = Math.max(6, Math.round(spW(b.pages) * 0.42)), dx = ((hash(b.id) % 7) - 3) * sc;
     return `<button class="${cls}" data-act="open-book" data-id="${esc(b.id)}" aria-label="${esc(b.title)}" style="width:${len}px;height:${th}px;background:${esc(b.color)};--dx:${dx}px;--r:${((hash(b.id + 'r') % 5) - 2) * 0.6}deg"><i class="mk ${esc(b.mark)}"></i>${quotesOf(b.id).length ? '<i class="rib"></i>' : ''}${th >= 11 ? `<span style="font-size:${th >= 18 ? 9.5 : 8}px">${esc(cvT(b.title))}</span>` : ''}</button>`;
   }
   const GLASSES = '<svg class="glasses" aria-hidden="true" width="50" height="18" viewBox="0 0 50 18"><path d="M4 9.5L1 14M46 9.5L49 14" stroke="#C9A24E" stroke-width="1.6" stroke-linecap="round"/><circle cx="13" cy="10" r="7.2" fill="rgba(200,225,245,.16)" stroke="#E9C96F" stroke-width="1.9"/><circle cx="37" cy="10" r="7.2" fill="rgba(200,225,245,.16)" stroke="#E9C96F" stroke-width="1.9"/><path d="M20 8.5Q25 5 30 8.5" stroke="#E9C96F" stroke-width="1.8" fill="none"/><path d="M9 7.5a4 4 0 0 1 4-2.4M33 7.5a4 4 0 0 1 4-2.4" stroke="#fff" stroke-width="1.2" fill="none" opacity=".55" stroke-linecap="round"/></svg>';
   const MUG = '<svg class="mug" aria-hidden="true" width="24" height="30" viewBox="0 0 24 30"><path d="M8 9c-1.6-2 1.4-3 0-6M13 9c-1.6-2 1.4-3 0-6" stroke="rgba(242,239,232,.45)" stroke-width="1.3" fill="none" stroke-linecap="round" class="steam"/><path d="M2 12h15v11a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5z" fill="#A9CBEA"/><path d="M17 15h1.5a3.2 3.2 0 0 1 0 6.4H17v-2h1.5a1.2 1.2 0 0 0 0-2.4H17z" fill="#A9CBEA"/><path d="M2 16h15" stroke="#F2EFE8" stroke-width="1.6"/></svg>';
   // тумбочка: стопка книг, которые читаю, очки на верхней, свеча и чашка
   function standHTML(night) {
-    const b = night[0], lit = !!b && b.lastDay === today() && (b.dayMin || 0) > 0, w = waxState();
+    const b = night[0];
     const stack = night.slice(0, 6).reverse().map((x) => lyingHTML(x, 'nb')).join('');
-    return `<section class="nstand dz${lit ? ' lit' : ''}" data-zone="night" aria-label="Тумбочка"><div class="lab2">Тумбочка</div>
-      <div class="nscene"><div class="stk nstk">${stack}${b ? `<span class="gl">${GLASSES}</span>` : ''}</div>${b ? '' : `<span class="gl lone">${GLASSES}</span>`}<span class="ncdl" role="img" aria-label="${lit ? 'Свеча горит: сегодня читал' : 'Свеча не горит'}">${candle(lit, 20, 30, w.level)}</span></div>
+    return `<section class="nstand dz" data-zone="night" aria-label="Тумбочка"><div class="lab2">Тумбочка</div>
+      <div class="nscene"><div class="stk nstk">${stack}${b ? `<span class="gl">${GLASSES}</span>` : ''}</div>${b ? '' : `<span class="gl lone">${GLASSES}</span>`}</div>
       <div class="ntop"></div><div class="nbody">${night.length > 1 ? `<button class="drawer" data-act="stand-list" aria-label="Все книги на тумбочке: ${night.length}"><i class="knob"></i><em>${night.length}</em></button>` : '<span class="drawer"><i class="knob"></i></span>'}</div><div class="legs"><i></i><i></i></div></section>`;
   }
   function nookCap(night, sill) {
     const b = night[0];
-    const tip = !ls.get('dragged') && night.length + sill.length > 0 ? '<small class="dhint">Зажми книгу и перетащи — между тумбочкой и окном</small>' : '';
-    if (!b) return `<div class="ncap empty"><span>${sill.length ? 'Тумбочка пуста — перетащи сюда книгу с подоконника' : 'Тумбочка пуста — добавь книгу, которую начнёшь читать'}</span>${tip}</div>`;
+    const tip = '';
+    if (!b) return `<div class="ncap empty"><span>${sill.length ? 'Тумбочка пуста' : 'Тумбочка пуста'}</span>${tip}</div>`;
     const p = pctOf(b), lit = b.lastDay === today() && (b.dayMin || 0) > 0;
     return `<div class="ncap"><div class="nci"><b>${esc(cvT(b.title))}</b><span><i class="pbar"><b style="width:${Math.max(2, p)}%"></b></i>${isRe(b) ? 'снова · ' : ''}${p}%${lit ? ' · сегодня ' + fmtMin(b.dayMin) : ''}</span></div><button class="btn p sm" data-act="read" data-id="${esc(b.id)}">${p ? 'Читать' : 'Начать'}</button>${tip}</div>`;
   }
@@ -757,7 +816,7 @@
     }
     return `<div class="scr" style="gap:28px"><div class="top"><div><h1 class="h1">Моя полка</h1><p class="sub">Пока пусто, и это хорошее начало</p></div></div>${noteHTML()}
       <div>${ghostRows(GHOSTS)}</div>
-      <div class="empty"><b>Здесь будет твоя библиотека</b><span>Книга встаёт на полку, когда ты её дочитаешь. Толщина корешка зависит от числа страниц</span></div>
+      <div class="empty"><b>Здесь будет твоя библиотека</b></div>
       <div class="col"><button class="btn p" data-act="import">Добавить первую книгу</button><button class="btn s" data-act="import" data-focus="classics">Взять классику бесплатно</button></div></div>`;
   }
   function rShelf() {
@@ -770,7 +829,7 @@
     h += `<div class="nook"><div class="room">${standHTML(night)}${sillHTML(sill)}<i class="floor"></i></div>${nookCap(night, sill)}</div>`;
     if (sh.length > 1) h += `<div class="shbar"><span class="lab2">Полка</span><button class="sortb" data-act="sort-menu" aria-label="Сортировка: ${SORTS.find((x) => x[0] === ui.sort)[1]}">${SORTS.find((x) => x[0] === ui.sort)[1]}${I.sort}</button></div>`;
     if (sh.length) h += shelvesHTML(sh) + selCardHTML(sh.find((b) => b.id === ui.sel));
-    else h += `<div>${ghostRows(GHOSTS.slice(0, 1))}</div><div class="empty"><b>Полка ждёт первую книгу</b><span>Книга встаёт на полку, когда ты её дочитаешь. Толщина корешка зависит от числа страниц</span></div>`;
+    else h += `<div>${ghostRows(GHOSTS.slice(0, 1))}</div><div class="empty"><b>Полка ждёт первую книгу</b></div>`;
     return h + '</div>' + tabs('shelf');
   }
 
@@ -801,18 +860,19 @@
       : `<button class="btn s" data-act="w-done" data-id="${esc(b.id)}" data-k="${esc(workOf(b) || '')}">Уже прочитана</button><button class="btn p" data-act="up-text" data-id="${esc(b.id)}">Загрузить текст</button>`;
     else foot = shelf ? `<button class="btn s" data-act="reread" data-id="${esc(b.id)}">${re ? 'Продолжить' : 'Читать снова'}</button><button class="btn p" data-act="go-shelf">На полку</button>`
       : `<button class="btn s" data-act="mv" data-id="${esc(b.id)}" data-k="${sill ? 'night' : 'sill'}">${sill ? 'На тумбочку' : 'На подоконник'}</button><button class="btn p" data-act="read" data-id="${esc(b.id)}">${b.pos && b.pos.pct > 0.01 ? 'Продолжить' : 'Начать читать'}</button>`;
-    const note = shelf ? 'Отзыва пока нет. Нажми на карандаш вверху, чтобы написать пару слов.' : sill ? 'Лежит на подоконнике и ждёт своего часа.' : 'Книга ещё читается.';
+    if (illOf(b)) { const cp = coverP(b); if (b.cvSeen !== cp) setTimeout(() => { const x = Store.book(b.id); if (x) { x.cvSeen = cp; Store.saveBook(x, { soft: true, quiet: true }); } }, 0); }
+    const note = shelf ? 'Отзыва пока нет' : '';
     return `<div class="bhead">${back}<h1>${shelf ? esc(b.year || '') + ' · дочитано' : sill ? 'На подоконнике' : 'На тумбочке'}</h1><button class="ico" data-act="edit-book" data-id="${esc(b.id)}" aria-label="Изменить книгу">${I.edit}</button></div>
-    <div class="bwrap"><div class="pull" style="--T:${T}px;--W:${F.w}px;--H:${F.h}px"><div class="breathe"><button class="flipbtn" data-act="flip" aria-label="${V.flipped ? 'Показать обложку' : 'Перевернуть книгу'}"><div class="flip ${F.hard ? 'hard' : 'soft'}${V.flipped ? ' on' : ''}">
-      <div class="face front" style="background-color:${esc(b.color)}">${coverDeco(b)}${gold}${q ? '<i class="rib"></i>' : ''}<div class="ft"><b ${fitT(cvT(b.title), 26)}>${esc(cvT(b.title))}</b><span>${esc(cvA(b.author))}</span></div></div>
-      <div class="face backf" style="background:${esc(b.color)}"><div class="review"><div class="rt"><span class="k">Моя оценка</span><span class="dots" role="img" aria-label="${b.rating || 0} из 5">${dots}</span></div>
+    <div class="bwrap"><div class="pull" style="--T:${T}px;--W:${F.w}px;--H:${F.h}px"><div class="breathe"><button class="flipbtn" data-act="flip" aria-label="${V.flipped ? 'Показать обложку' : 'Перевернуть книгу'}">${RETRO() ? '<div class="r3w" id="r3book"><canvas></canvas></div>' : `<div class="flip ${F.hard ? 'hard' : 'soft'}${V.flipped ? ' on' : ''}">
+      <div class="face front" style="background-color:${esc(b.color)}">${coverDeco(b, true)}<i class="hinge"></i>${gold}${q ? '<i class="rib"></i>' : ''}<div class="ft"><b ${fitT(cvT(b.title), 26)}>${esc(cvT(b.title))}</b><span>${esc(cvA(b.author))}</span></div></div>
+      <div class="face backf" style="background:${esc(b.color)}"><i class="hinge"></i><div class="review"><div class="rt"><span class="k">Моя оценка</span><span class="dots" role="img" aria-label="${b.rating || 0} из 5">${dots}</span></div>
         <p class="${b.review ? '' : 'ph'}">${b.review ? esc(b.review) : note}</p>
-        <div class="d">${b.finished ? (b.paper ? 'Прочитана ' : 'Дочитано ') + dayText(b.finished, true) + ((b.reads || 0) > 1 && b.last ? '<br>Перечитано ' + dayText(b.last, true) + ' · прочитана ' + b.reads + ' ' + pl(b.reads, 'раз', 'раза', 'раз') : '') + (re ? '<br>Сейчас перечитываю · ' + pctOf(b) + '%' : '') : sill ? 'На подоконнике с ' + dayText(b.added, true) : 'Начато ' + dayText(b.started || b.added, true)}${(b.minutes || 0) > 0 ? '<br>' + waxLine(b.minutes).replace('свеча', 'Свеча') : ''}</div></div>
+        <div class="d">${b.finished ? (b.paper ? 'Прочитана ' : 'Дочитано ') + dayText(b.finished, true) + ((b.reads || 0) > 1 && b.last ? '<br>Перечитано ' + dayText(b.last, true) + ' · прочитана ' + b.reads + ' ' + pl(b.reads, 'раз', 'раза', 'раз') : '') + (re ? '<br>Сейчас перечитываю · ' + pctOf(b) + '%' : '') : sill ? 'На подоконнике с ' + dayText(b.added, true) : 'Начато ' + dayText(b.started || b.added, true)}${(b.minutes || 0) > 0 ? '<br>' + fmtMin(b.minutes) + ' за чтением' : ''}</div></div>
         <div class="lib">${stampHTML(74)}<span>${sign}</span></div></div>
       <div class="face spn" aria-hidden="true" style="background:${esc(b.color)}"><i class="mk ${esc(b.mark)}"></i>${gold}<span class="st" style="font-size:${Math.min(13, Math.max(7, Math.round(T * 0.5)))}px">${esc(cvT(b.title))}</span></div>
-      <div class="face edg r" aria-hidden="true"></div><div class="face edg t" aria-hidden="true"></div><div class="face edg b" aria-hidden="true"></div>
+      <div class="face edg r" aria-hidden="true"></div><div class="face edg t" aria-hidden="true"></div><div class="face edg b" aria-hidden="true"></div>`}
     </div></button></div><div class="shade" aria-hidden="true"></div></div>
-    <div class="bmeta"><span${ls.get('flipped') && !V.flipped ? ' hidden' : ''}>${V.flipped ? 'Нажми ещё раз, чтобы вернуть обложку' : 'Нажми на книгу, чтобы перевернуть'}</span><small>${num(b.pages)} стр. · ${b.paper ? 'без текста' : q + ' ' + pl(q, 'цитата', 'цитаты', 'цитат')} · ${shelf ? '+' : ''}${cmText(cmOf(b.pages))} см${shelf ? ' к стопке' : ' толщина'}</small></div></div>
+    <div class="bmeta"><small>${num(b.pages)} стр. · ${b.paper ? 'без текста' : q + ' ' + pl(q, 'цитата', 'цитаты', 'цитат')} · ${shelf ? '+' : ''}${cmText(cmOf(b.pages))} см${shelf ? ' к стопке' : ' толщина'}</small></div></div>
     <div class="bfoot btns">${foot}</div>`;
   }
 
@@ -825,9 +885,9 @@
     const due = list.filter(isDue).length, learned = all.filter((m) => m.learned).length;
     const nextDue = list.filter((m) => !m.learned).map((m) => m.due).sort()[0];
     let h = `<div class="scr"><div class="top"><div><h1 class="h1">Тетрадь</h1><p class="sub">${all.length ? `${all.length} ${pl(all.length, 'слово', 'слова', 'слов')} в словаре${learned ? ' · выучено ' + learned : ''}` : 'Слова и выражения из книг'}</p></div></div>${nbSeg('w')}`;
-    if (!all.length) return h + `<div class="empty wempty"><div class="wcards" aria-hidden="true"><i>hola</i><i>pastel</i><i>сударь</i></div><b>Здесь соберётся твой словарь</b><span>Зажми слово в книге и нажми «В словарь». Оно сохранится с переводом и фразой из книги, а в тексте станет подчёркнутым — так язык учится прямо во время чтения</span></div>
+    if (!all.length) return h + `<div class="empty wempty"><div class="wcards" aria-hidden="true"><i>hola</i><i>pastel</i><i>сударь</i></div><b>Здесь соберётся твой словарь</b><span>Зажми слово в книге → «В словарь»</span></div>
       <button class="btn s" data-act="import" data-focus="originals">Книги в оригинале</button></div>${tabs('quotes')}`;
-    h += `<button class="rvcard" data-act="w-review"${due ? '' : ' disabled'}><span class="rvstk" aria-hidden="true"><i></i><i></i><i></i></span><span class="rvt"><b>${due ? `Повторить ${due} ${pl(due, 'слово', 'слова', 'слов')}` : 'На сегодня всё повторено'}</b><small>${due ? 'карточки: вспомни перевод и проверь себя' : nextDue ? 'следующие слова — ' + dayText(nextDue) : 'все слова выучены'}</small></span>${due ? I.fwd : ''}</button>`;
+    h += `<button class="rvcard" data-act="w-review"${due ? '' : ' disabled'}><span class="rvstk" aria-hidden="true"><i></i><i></i><i></i></span><span class="rvt"><b>${due ? `Повторить ${due} ${pl(due, 'слово', 'слова', 'слов')}` : 'На сегодня всё повторено'}</b><small>${due ? 'карточки' : nextDue ? 'следующие слова — ' + dayText(nextDue) : 'все слова выучены'}</small></span>${due ? I.fwd : ''}</button>`;
     if (langs.length > 1) h += `<div class="chipsrow" role="group" aria-label="Язык">${[['all', 'Все']].concat(langs.map((l) => [l, LANGN[l] || l])).map(([k, l]) => `<button class="fchip" data-act="wl" data-k="${esc(k)}" aria-pressed="${ui.wl === k}">${esc(l)}</button>`).join('')}</div>`;
     h += `<div class="wlist">${list.map((m, n) => `<button class="wrow" data-act="w-edit" data-id="${esc(m.id)}" style="--n:${Math.min(n, 12)}"><span class="ww"><b>${esc(m.text)}</b><small>${esc(m.tr || 'без перевода')}</small></span>${boxDots(m)}</button>`).join('')}</div>`;
     return h + `</div>${tabs('quotes')}`;
@@ -852,24 +912,17 @@
     };
     return `<div class="scr"><div class="top"><div><h1 class="h1">Тетрадь</h1><p class="sub">${qs.length ? `${qs.length} ${pl(qs.length, 'цитата', 'цитаты', 'цитат')} из ${nb} ${pl(nb, 'книги', 'книг', 'книг')}` : 'Пока ни одной цитаты'}${ns.length ? ` · ${ns.length} ${pl(ns.length, 'заметка', 'заметки', 'заметок')}` : ''}</p></div></div>${nbSeg('q')}
       ${marks.length ? `<div class="chipsrow" role="group" aria-label="Фильтр">${chips.map(([k, l]) => `<button class="fchip" data-act="qf" data-k="${esc(k)}" aria-pressed="${ui.qf === k}">${esc(l)}</button>`).join('')}</div>
-      <div class="wall" style="grid-template-columns:repeat(${nc},minmax(0,1fr))">${cols.map((c) => `<div>${c.map(card).join('')}</div>`).join('')}</div>` : `<div class="empty" style="margin-top:40px"><b>Здесь соберутся цитаты</b><span>Выдели фразу в книге и нажми «Сохранить». На корешке книги появится красная ленточка</span></div>`}
+      <div class="wall" style="grid-template-columns:repeat(${nc},minmax(0,1fr))">${cols.map((c) => `<div>${c.map(card).join('')}</div>`).join('')}</div>` : `<div class="empty" style="margin-top:40px"><b>Здесь соберутся цитаты</b><span>Выдели фразу в книге → «Сохранить»</span></div>`}
     </div>${tabs('quotes')}`;
   }
 
   // ---------- профиль ----------
-  function candlesHTML() {
+  function daysHTML() {
     const days = P().days || {}; const now = new Date();
     const list = []; for (let i = 13; i >= 0; i--) { const d = new Date(now); d.setDate(now.getDate() - i); list.push(days[Store.today(d)] || 0); }
     const week = list.slice(7).reduce((s, x) => s + x, 0), t = list[13];
-    return `<div class="candles"><div class="shead"><b style="font-family:var(--tx);font-weight:800;font-size:14px">Свечи за две недели</b><span>сегодня ${fmtMin(t)} · за неделю ${fmtMin(week)}</span></div>
-      <div class="bars" role="img" aria-label="Минуты чтения по дням за 14 дней">${list.map((m) => `<div>${m ? `<em class="flame"></em><i style="height:${Math.min(56, 6 + m * 1.1)}px"></i>` : '<i class="off"></i>'}</div>`).join('')}</div>
-      <div class="dl"><span>две недели назад</span><span>сегодня</span></div>${waxHTML(week)}</div>`;
-  }
-  function waxHTML(week) {
-    const w = waxState(), stub = candle(false, 12, 18, 0);
-    return `<div class="wax"><div class="wc">${candle(true, 30, 46, w.level)}</div><div class="wt"><b>${gText(w.g)} воска</b><span>${w.n ? `${w.n} ${pl(w.n, 'свеча сгорела', 'свечи сгорели', 'свечей сгорело')} целиком, сейчас горит ${w.n + 1}-я — осталось ${Math.round(w.level * 100)}%` : `первая свеча — осталось ${Math.round(w.level * 100)}%`}${week ? ` · за неделю ${gText(waxOf(week))}` : ''}</span></div></div>
-      ${w.n ? `<div class="stubs" role="img" aria-label="Сгоревшие свечи: ${w.n}">${stub.repeat(Math.min(w.n, 30))}${w.n > 30 ? `<span>+${w.n - 30}</span>` : ''}</div>` : ''}
-      <div class="dl"><span>свеча — 55 г парафина, горит около 8 часов</span></div>`;
+    return `<div class="candles"><div class="shead"><b style="font-family:var(--tx);font-weight:800;font-size:14px">Две недели</b><span>сегодня ${fmtMin(t)} · неделя ${fmtMin(week)}</span></div>
+      <div class="bars" role="img" aria-label="Минуты чтения по дням за 14 дней">${list.map((m) => `<div>${m ? `<i style="height:${Math.min(56, 6 + m * 1.1)}px"></i>` : '<i class="off"></i>'}</div>`).join('')}</div></div>`;
   }
   function rProfile() {
     const p = P(), sh = shelfBooks(), qn = Store.marks().filter((m) => m.kind === 'q').length;
@@ -879,29 +932,136 @@
     const sync = S.mode === 'cloud' ? (S.note ? 'Нет связи' : 'В облаке Claude') : S.mode === 'wait' ? 'Подключаю…' : 'Только это устройство';
     return `<div class="scr"><div class="top"><div><h1 class="h1">Профиль</h1></div><claude-share></claude-share></div>${noteHTML()}
       <div class="tiles"><div class="tile"><b>${sh.length}</b><span>${pl(sh.length, 'книга на полке', 'книги на полке', 'книг на полке')}</span></div><div class="tile"><b>${cmText(stack)} см</b><span>высота стопки</span></div><div class="tile"><b>${qn}</b><span>${pl(qn, 'цитата', 'цитаты', 'цитат')}</span></div></div>
-      <div class="pgrid"><div class="exl"><div class="hd"><div id="stamp">${stampHTML(112)}</div><div><h2>Мой экслибрис</h2><p>Ставится на обратную сторону каждой прочитанной книги</p></div></div>
+      <div class="pgrid"><div class="exl"><div class="hd"><div id="stamp">${stampHTML(112)}</div><div><h2>Мой экслибрис</h2></div></div>
         <label class="fld">Инициалы<input id="p-ini" value="${esc(p.initials)}" maxlength="4" placeholder="А.Б." autocomplete="off" style="font-family:var(--hd);font-size:16px"></label>
         <label class="fld">Подпись<input id="p-sign" value="${esc(p.sign)}" maxlength="40" placeholder="Марии К." autocomplete="off"></label>
         <div class="opt"><span>Знак</span><div role="group" aria-label="Знак">${Object.entries(SYM).map(([k, s]) => `<button class="sym" data-act="sym" data-k="${k}" aria-label="${s.label}" aria-pressed="${p.sym === k}">${symSVG(s, p.sym === k ? '#F2EFE8' : '#3D4152', 20)}</button>`).join('')}</div></div>
         <div class="opt"><span>Чернила</span><div role="group" aria-label="Чернила">${Object.entries(INK).map(([k, v]) => `<button class="ink" data-act="ink" data-k="${k}" aria-label="${v[1]}" aria-pressed="${p.ink === k}"><i style="background:${v[0]};${p.ink === k ? `box-shadow:0 0 0 3px #F2EFE8,0 0 0 5px ${v[0]}` : ''}"></i></button>`).join('')}</div></div>
       </div>
-      ${candlesHTML()}</div>
-      ${(() => { const mm = workMap(), cs = allCols(), won = cs.filter((c) => badgeOn(c.k, colStat(c, mm))); return `<button class="colink" data-act="tab" data-tab="cols"><span class="pmini pstack">${(won.length ? won.slice(-3) : cs.slice(0, 1)).map((c) => pinSVG(c.e, c.c, !!won.length, 30)).join('')}</span><span><b>Значки на шоппере</b><small>${won.length} из ${cs.length} · поверни любой пальцем</small></span>${I.fwd}</button>`; })()}
-      <div class="list"><button data-act="aa">Тема чтения<span>${(TH[p.theme] || TH.night).label} · ${p.size} пт · ${p.flowMode === 'scroll' ? 'прокрутка' : 'листание'} ›</span></button><button data-act="export">Экспорт цитат<span>${qn ? 'Markdown ›' : 'пока пусто'}</span></button><div>Синхронизация<span>${sync}</span></div></div>
-      <p class="sub" style="text-align:center;padding:4px 10px 8px">Классика в приложении — тексты в общественном достоянии</p>
+      ${daysHTML()}</div>
+      ${(() => { const mm = workMap(), cs = allCols(), won = cs.filter((c) => badgeOn(c.k, colStat(c, mm))); return `<button class="colink" data-act="tab" data-tab="cols"><span class="pmini pstack">${(won.length ? won.slice(-3) : cs.slice(0, 1)).map((c) => pinSVG(c.e, c.c, !!won.length, 30)).join('')}</span><span><b>Значки на шоппере</b><small>${won.length} из ${cs.length}</small></span>${I.fwd}</button>`; })()}
+      <div class="list"><button data-act="retro" role="switch" aria-checked="${!!p.retro}">Ретро-3D<span class="swt${p.retro ? ' on' : ''}" aria-hidden="true"><i></i></span></button><button data-act="aa">Тема чтения<span>${(TH[p.theme] || TH.night).label} · ${p.size} пт · ${p.flowMode === 'scroll' ? 'прокрутка' : 'листание'} ›</span></button><button data-act="export">Экспорт цитат<span>${qn ? 'Markdown ›' : 'пока пусто'}</span></button><div>Синхронизация<span>${sync}</span></div></div>
     </div>${tabs('profile')}`;
   }
 
   // ---------- подборки: экраны ----------
-  // холщовый шоппер: полученные значки приколоты, остальные — прострочены пунктиром
+  // холщовый шоппер: значки приколоты как попало, их можно перетащить пальцем.
+  // у сумки две стороны; значки, которые пока не приколоты, лежат стопкой картонок рядом
+  const tcap = () => (spSc() > 1 ? 16 : 12);
+  function pinsOf() {
+    let pins = P().pins;
+    if (!pins || typeof pins !== 'object') {
+      // до этой версии все полученные значки уже висели на сумке
+      pins = {}; const m = workMap();
+      for (const c of allCols()) if (badgeOn(c.k, colStat(c, m))) pins[c.k] = autoPos(c.k, pins, 0);
+      Store.saveProfile({ pins }, { quiet: true, soft: true });
+    }
+    return pins;
+  }
+  function autoPos(k, pins, t = Date.now()) {
+    const all = Object.values(pins), n0 = all.filter((p) => !p.s).length, n1 = all.length - n0;
+    const s = n0 < tcap() || n1 >= n0 ? 0 : 1, here = all.filter((p) => (p.s || 0) === s), r = rng(hash(k + 'pos'));
+    let best = null, bd = -1;
+    for (let i = 0; i < 60; i++) {
+      const x = 0.13 + 0.74 * r(), y = 0.15 + 0.7 * r();
+      const d = here.length ? Math.min(...here.map((p) => Math.hypot((x - p.x) * 1.3, y - p.y))) : 1;
+      if (d > bd) { bd = d; best = { x, y }; }
+    }
+    return { x: Math.round(best.x * 1000) / 1000, y: Math.round(best.y * 1000) / 1000, r: Math.round((r() - 0.5) * 40), s, t };
+  }
+  const tagline = (c) => { const s = String(c.s || '').split(/[.!?]/)[0].trim(); return s ? s[0].toLowerCase() + s.slice(1) : ''; };
+  // картонка, на которой значок приходит
+  function kcardHTML(c, big = true) {
+    const st = colStat(c, workMap()), bd = (P().badges || {})[c.k], won = Object.entries(P().badges || {}).sort((a, b) => String(a[1]).localeCompare(String(b[1])) || a[0].localeCompare(b[0]));
+    const no = Math.max(1, won.findIndex(([k]) => k === c.k) + 1 || won.length + 1);
+    const fs = st.list.map((id) => st.m.get(id)).filter((b) => b && isShelf(b)).map((b) => b.finished).filter(Boolean).sort();
+    const a = fs[0], z = bd || fs[fs.length - 1];
+    const when = a && z && a !== z ? `с ${dayText(a)} по ${dayText(z)}` : z ? dayText(z) : '';
+    const tl = tagline(c);
+    return `<div class="kcard${big ? '' : ' sm'}" style="--r:${(hash(c.k) % 7) - 3}deg"><i class="khole" aria-hidden="true"></i><span class="kh">${big ? 'Моя полка · находка ' : ''}№${no}</span><span class="kpin">${pinSVG(c.e, c.c, true, big ? 112 : 46, big ? 'big' : '')}</span>
+      <b>${esc(c.t)}</b>${big ? `<small>${st.all} ${pl(st.all, 'книга', 'книги', 'книг')}${when ? ' · ' + when : ''}</small>${tl ? `<em>${esc(tl)}</em>` : ''}` : ''}</div>`;
+  }
+  const BQ = [];
+  function badgeCard(k) {
+    const c = colById(k); if (!c) return;
+    const pinned = !!pinsOf()[k];
+    sheet(`<h2 class="kt">Подборка дочитана</h2><div class="kwrap">${kcardHTML(c)}</div>
+      <div class="kbtns">${pinned ? `<button class="btn s" data-act="bc-unpin" data-k="${esc(k)}">Снять с сумки</button>` : `<button class="btn p" data-act="bc-pin" data-k="${esc(k)}">Приколоть на сумку</button><button class="btn s" data-act="bc-keep" data-k="${esc(k)}">Оставить на картонке</button>`}</div>`, 'Новый значок');
+  }
+  function pinSheet(keys) {
+    BQ.length = 0; BQ.push(...keys.filter(colById));
+    if (BQ.length) badgeCard(BQ.shift());
+  }
+  function nextBadge() { if (BQ.length) setTimeout(() => badgeCard(BQ.shift()), 380); }
+  function pinTo(k) {
+    const pins = { ...pinsOf() }; pins[k] = autoPos(k, pins);
+    ui.tside = pins[k].s; Store.saveProfile({ pins }, { quiet: true });
+  }
+  function cardsSheet() {
+    const m = workMap(), pins = pinsOf(), list = allCols().filter((c) => !pins[c.k] && badgeOn(c.k, colStat(c, m)));
+    if (!list.length) return closeSheet();
+    sheet(`<h2>На картонках</h2><div class="kgrid">${list.map((c) => `<button class="kbtn" data-act="badge-card" data-k="${esc(c.k)}" aria-label="${esc(c.t)}">${kcardHTML(c, false)}</button>`).join('')}</div>`, 'На картонках');
+  }
   function toteHTML() {
-    const m = workMap(), cols = allCols();
-    const n = cols.filter((c) => badgeOn(c.k, colStat(c, m))).length;
-    const sz = spSc() > 1 ? 74 : 52;
-    return `<div class="tote"><div class="strap l" aria-hidden="true"></div><div class="strap r" aria-hidden="true"></div><div class="tbag"><span class="ttag">${n} из ${cols.length}</span><div class="tpins">${cols.map((c, i) => {
-      const on = badgeOn(c.k, colStat(c, m)), h = hash(c.k), rot = on ? (h % 25) - 12 : (h % 9) - 4, dx = (h >>> 3) % 9 - 4, dy = (h >>> 6) % 9 - 4;
-      return `<button class="tpin${on ? ' on' : ''}" data-act="pin3d" data-k="${esc(c.k)}" style="--r:${rot}deg;--dx:${dx}px;--dy:${dy}px;--n:${i}" aria-label="${esc(c.t)}: ${on ? 'значок получен' : 'значка пока нет'}">${on ? pinSVG(c.e, c.c, true, sz) : `<svg class="pin ghost2" width="${sz}" height="${sz}" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke-width="2.6" stroke-dasharray="5 4.5" stroke-linejoin="round" stroke-linecap="round">${(PIN[c.e] || PIN.star).s}</g></svg>`}</button>`;
-    }).join('')}</div></div></div>`;
+    const m = workMap(), cols = allCols(), pins = pinsOf();
+    const on = cols.filter((c) => badgeOn(c.k, colStat(c, m))), bag = on.filter((c) => pins[c.k]), cards = on.filter((c) => !pins[c.k]);
+    const hidden = cols.length - on.length, side = ui.tside ? 1 : 0, base = spSc() > 1 ? 76 : 54, now = Date.now();
+    const face = (s) => {
+      const list = bag.filter((c) => (pins[c.k].s || 0) === s).sort((a, b) => (pins[a.k].t || 0) - (pins[b.k].t || 0));
+      const sz = Math.round(base * Math.min(1, Math.sqrt(tcap() / Math.max(1, list.length))));
+      return `<div class="tface${s ? ' bk' : ''}">${list.map((c, i) => {
+        const p = pins[c.k], fr = p.t && now - p.t < 12 * 3600e3;
+        return `<button class="tpin${fr ? ' fresh' : ''}" data-act="pin3d" data-k="${esc(c.k)}" style="left:${(p.x * 100).toFixed(1)}%;top:${(p.y * 100).toFixed(1)}%;--r:${p.r || 0}deg;--n:${i};z-index:${i + 1}" aria-label="${esc(c.t)}">${pinSVG(c.e, c.c, true, sz)}${fr ? '<i class="tnew">новый</i>' : ''}</button>`;
+      }).join('')}</div>`;
+    };
+    return `<div class="tote" id="tote"><div class="strap l" aria-hidden="true"></div><div class="strap r" aria-hidden="true"></div>${hidden ? `<span class="ttag2" aria-label="Ещё ${hidden} значков спрятано">ещё ${hidden}<br>спрятано</span>` : ''}
+      <div class="tbag${side ? ' flip' : ''}" id="tbag">${face(0)}${face(1)}</div>
+      <div class="tbar">${on.length ? `<button class="round sm tsd" data-act="tote-flip" aria-label="Перевернуть сумку"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg></button><span class="tsn">${side ? 'изнанка' : 'лицо'}</span>` : ''}
+        ${cards.length ? `<button class="kstack" data-act="cards-list" aria-label="Значки на картонках: ${cards.length}"><i></i><i></i><i></i><b>${cards.length}</b></button>` : ''}</div></div>`;
+  }
+  // перетаскивание значков по сумке: долгое нажатие пальцем или просто потянуть мышью
+  const PD = { s: null, on: false, t: 0 };
+  function pinDragBegin() {
+    const s = PD.s; if (!s) return;
+    PD.on = true; s.el.classList.add('drag'); s.el.style.zIndex = 99;
+    const f = s.el.parentElement.getBoundingClientRect(), r = s.el.getBoundingClientRect();
+    Object.assign(s, { f, ox: s.x - (r.left + r.width / 2), oy: s.y - (r.top + r.height / 2) });
+    if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
+  }
+  function pinDragTo(x, y) {
+    const s = PD.s; if (!PD.on || !s) return;
+    const px = Math.max(0.06, Math.min(0.94, (x - s.ox - s.f.left) / s.f.width)), py = Math.max(0.07, Math.min(0.93, (y - s.oy - s.f.top) / s.f.height));
+    s.el.style.left = (px * 100).toFixed(1) + '%'; s.el.style.top = (py * 100).toFixed(1) + '%'; s.px = px; s.py = py;
+  }
+  function pinDragDone() {
+    const s = PD.s; PD.s = null; clearTimeout(PD.t); if (!PD.on || !s) return;
+    PD.on = false; s.el.classList.remove('drag'); DR.noClick = Date.now() + 450;
+    if (s.px == null) return;
+    const pins = { ...pinsOf() }, k = s.el.dataset.k, p = pins[k]; if (!p) return;
+    pins[k] = { ...p, x: Math.round(s.px * 1000) / 1000, y: Math.round(s.py * 1000) / 1000, r: Math.round((Math.random() - 0.5) * 36), t: Date.now() - 13 * 3600e3 };
+    s.el.style.setProperty('--r', pins[k].r + 'deg');
+    Store.saveProfile({ pins }, { quiet: true });
+  }
+  function bindPinDrag(root) {
+    root.addEventListener('touchstart', (e) => {
+      const el = e.target.closest('.tpin'); if (!el || e.touches.length > 1) return;
+      const t0 = e.touches[0]; PD.s = { el, x: t0.clientX, y: t0.clientY };
+      clearTimeout(PD.t); PD.t = setTimeout(pinDragBegin, 220);
+    }, { passive: true });
+    root.addEventListener('touchmove', (e) => {
+      if (!PD.s) return; const t0 = e.touches[0];
+      if (PD.on) { e.preventDefault(); pinDragTo(t0.clientX, t0.clientY); return; }
+      if (Math.hypot(t0.clientX - PD.s.x, t0.clientY - PD.s.y) > 8) { clearTimeout(PD.t); PD.s = null; }
+    }, { passive: false });
+    const end = (e) => { if (PD.on) e.preventDefault(); pinDragDone(); };
+    root.addEventListener('touchend', end); root.addEventListener('touchcancel', end);
+    root.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button !== 0) return; const el = e.target.closest('.tpin'); if (el) PD.s = { el, x: e.clientX, y: e.clientY, m: 1 }; });
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || !PD.s || !PD.s.m) return;
+      if (!PD.on && (e.buttons & 1) && Math.hypot(e.clientX - PD.s.x, e.clientY - PD.s.y) > 5) pinDragBegin();
+      if (PD.on) pinDragTo(e.clientX, e.clientY);
+    });
+    window.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse' && PD.s) pinDragDone(); });
   }
   // мини-полка подборки: прочитанные — корешками, остальные — пунктиром
   function colPeek(st) {
@@ -913,10 +1073,10 @@
     let n = 0;
     const card = (c) => {
       const st = colStat(c, m), on = badgeOn(c.k, st);
-      return `<button class="colcard" data-act="col-open" data-k="${esc(c.k)}" style="--n:${Math.min(n++, 14)}"><span class="ccpin">${pinSVG(c.e, c.c, on, 40)}</span><div class="cc1"><b>${esc(c.t)}</b><small>${esc(c.s || (c.own ? 'моя подборка' : ''))}</small><div class="cc2"><div class="colbar"><i style="width:${st.all ? Math.round(st.done / st.all * 100) : 0}%;background:${esc(c.c)}"></i></div><span>${on ? '✓' : `${st.done}/${st.all}`}</span></div></div></button>`;
+      return `<button class="colcard" data-act="col-open" data-k="${esc(c.k)}" style="--n:${Math.min(n++, 14)}"><span class="ccpin">${pinSVG(c.e, c.c, on, 40)}</span><div class="cc1"><b>${esc(c.t)}</b><small>${esc(c.s ? String(c.s).split(/[.!?]/)[0] : (c.own ? 'моя подборка' : ''))}</small><div class="cc2"><div class="colbar"><i style="width:${st.all ? Math.round(st.done / st.all * 100) : 0}%;background:${esc(c.c)}"></i></div><span>${on ? '✓' : `${st.done}/${st.all}`}</span></div></div></button>`;
     };
     const own = ownCols();
-    return `<div class="scr"><div class="top"><div><h1 class="h1">Подборки</h1><p class="sub">Прочитай подборку целиком — получишь значок</p></div><button class="round" data-act="col-new" aria-label="Новая подборка">${I.plus}</button></div>
+    return `<div class="scr"><div class="top"><div><h1 class="h1">Подборки</h1><p class="sub">Дочитал подборку — значок на сумку</p></div><button class="round" data-act="col-new" aria-label="Новая подборка">${I.plus}</button></div>
       ${toteHTML()}
       <div class="lab">Подборки</div><div class="colgrid">${CAT.cols.map(card).join('')}</div>
       <div class="lab">Мои подборки</div>${own.length ? `<div class="colgrid">${own.map(card).join('')}</div>` : ''}
@@ -976,21 +1136,20 @@
     sheet(`<h2>Уже прочитана</h2><p class="sub">${esc(w.t)}</p>
       <label class="fld">Когда дочитал<input id="wd-d" type="date" value="${today()}" max="${today()}"></label>
       <label class="fld">Страниц<input id="wd-p" type="number" inputmode="numeric" min="1" max="9999" value="${Math.round((b && b.pages) || w.p || 200)}"></label>
-      <p class="sub" style="margin-top:0">Книга встанет на полку в нужный месяц. Текст можно загрузить потом — или не загружать вовсе</p>
       <button class="btn p sm" data-act="wd-save" data-k="${esc(wid || '')}" data-id="${esc(b ? b.id : '')}">Поставить на полку</button>`, 'Уже прочитана');
   }
   // выбрать свою книгу для произведения
   function linkSheet(wid) {
     const w = workById(wid); if (!w) return;
     const list = Store.books().filter((b) => !b.paper && workOf(b) !== wid).sort((a, b) => (b.opened || b.addedAt || 0) - (a.opened || a.addedAt || 0));
-    sheet(`<h2>Связать с моей книгой</h2><p class="sub">«${esc(w.t)}» — выбери загруженную книгу. Отметка «прочитана» перейдёт на неё</p>
-      <div class="cls">${list.length ? list.map((b) => { const ow = workById(workOf(b)); return `<button class="cl" data-act="w-linkto" data-k="${esc(wid)}" data-id="${esc(b.id)}"><span class="sp" style="background:${esc(b.color)}"></span><span><b>${esc(b.title)}</b><small>${esc([b.author, ow && normT(ow.t) !== normT(b.title) ? 'сейчас: ' + ow.t : ''].filter(Boolean).join(' · '))}</small></span><em>Связать</em></button>`; }).join('') : '<div class="sub">Загруженных книг пока нет. Добавь файл — и он сам найдёт своё место в подборках, если название совпадёт</div>'}</div>
+    sheet(`<h2>Связать с моей книгой</h2><p class="sub">«${esc(w.t)}»</p>
+      <div class="cls">${list.length ? list.map((b) => { const ow = workById(workOf(b)); return `<button class="cl" data-act="w-linkto" data-k="${esc(wid)}" data-id="${esc(b.id)}"><span class="sp" style="background:${esc(b.color)}"></span><span><b>${esc(b.title)}</b><small>${esc([b.author, ow && normT(ow.t) !== normT(b.title) ? 'сейчас: ' + ow.t : ''].filter(Boolean).join(' · '))}</small></span><em>Связать</em></button>`; }).join('') : '<div class="sub">Загруженных книг пока нет</div>'}</div>
       <button class="btn s sm" data-act="up-new" data-k="${esc(wid)}">Загрузить файл этой книги</button>`, 'Связать');
   }
   // выбрать произведение для своей книги (из правки книги)
   function workPickSheet(bid, q = '') {
     const b = Store.book(bid); if (!b) return;
-    sheet(`<h2>Книга в подборках</h2><p class="sub">Найди её в каталоге — и она засчитается всем подборкам, где есть</p>
+    sheet(`<h2>Книга в подборках</h2>
       <input class="srch" id="wp-q" type="search" placeholder="Название или автор" value="${esc(q)}" autocomplete="off" data-id="${esc(bid)}">
       <div class="cls" id="wp-list">${workPickList(bid, q)}</div>
       ${workOf(b) ? `<button class="btn s sm" data-act="wp-none" data-id="${esc(bid)}">Ни с чем не связывать</button>` : ''}`, 'Найти в каталоге');
@@ -1026,11 +1185,525 @@
     const c = colById(k), nq = normT(q); if (!c || !nq) return '';
     return Object.values(CAT.works).filter((w) => !c.w.includes(w.id) && normT(w.t + ' ' + w.a).includes(nq)).slice(0, 20).map((w) => `<button class="cl" data-act="ca-work" data-k="${esc(k)}" data-id="${esc(w.id)}"><span class="sp g"></span><span><b>${esc(w.t)}</b><small>${esc(w.a)}</small></span><em>Добавить</em></button>`).join('') || '<div class="sub">В каталоге такой нет — добавь по названию ниже</div>';
   }
-  function pinSheet(keys) {
-    const cs = keys.map(colById).filter(Boolean); if (!cs.length) return;
-    sheet(`${cs.length === 1 ? `<div class="p3new">${pin3dHTML(cs[0], true)}</div>` : `<div class="pinwin">${cs.map((c) => `<span class="pw">${pinSVG(c.e, c.c, true, 112, 'big')}</span>`).join('')}</div>`}<h2 style="text-align:center">${cs.length > 1 ? 'Новые значки' : 'Новый значок'}</h2><p class="sub" style="text-align:center;margin-top:-6px">${cs.length > 1 ? 'Подборки' : 'Подборка'} ${cs.map((c) => '«' + esc(c.t) + '»').join(' и ')} ${cs.length > 1 ? 'прочитаны' : 'прочитана'} целиком. ${cs.length > 1 ? 'Значки уже приколоты' : 'Значок уже приколот'} к шопперу</p>
-      <button class="btn p sm" data-act="tab" data-tab="cols">Посмотреть шоппер</button>`, 'Новый значок');
-    if (cs.length === 1) pin3dStart();
+
+  // ---------- лес за окном: каждая дочитанная книга сажает дерево ----------
+  // порода — по книге (ель — русская литература, дуб — толстые, берёза — остальные),
+  // высота — сколько минут читал, пышность кроны — темп (страниц в день), кольца на срезе — сессии
+  const SEASON = () => { const m = new Date().getMonth(); return m === 11 || m <= 1 ? 'win' : m <= 4 ? 'spr' : m <= 7 ? 'sum' : 'aut'; };
+  const FGR = { win: ['#DCE3EC', '#EEF1F5'], spr: ['#A3CF88', '#B5DB98'], sum: ['#8CC07A', '#9CCB86'], aut: ['#C4AE78', '#D3BE88'] };
+  const FCR = { spr: ['#A6D67E', '#78B25A'], sum: ['#8CC46E', '#5E9A48'], aut: ['#E8C35A', '#D9873A'] };
+  const dayN = (s) => Math.round(pday(s).getTime() / 864e5);
+  function sesOf(b) {
+    if (Array.isArray(b.ses) && b.ses.length) return b.ses.map((x) => ({ d: x[0], m: Math.max(1, x[1] || 1) }));
+    // для книг, прочитанных до появления леса, кольца собираются из общего времени
+    const r = rng(hash(b.id + 'rings')), tot = b.minutes || Math.round((b.pages || 100) * 1.4);
+    const n = Math.max(1, Math.min(36, Math.round(tot / 28))), ws = Array.from({ length: n }, () => 0.45 + r());
+    const sw = ws.reduce((s, x) => s + x, 0);
+    return ws.map((w) => ({ d: null, m: Math.max(1, Math.round(tot * w / sw)) }));
+  }
+  function treeOf(b) {
+    const w = workOf(b), cols = colsOfWork(w).map((c) => c.k), ses = sesOf(b);
+    const ru = cols.includes('ru') || cols.includes('xx') || (b.classic && !/^[a-z]{2}-/.test(b.classic));
+    const sp = ru ? 'el' : (b.pages || 0) >= 400 ? 'dub' : 'ber';
+    const min = b.minutes || 0, est = min || Math.round((b.pages || 100) * 1.4);
+    const days = new Set(ses.map((s) => s.d).filter(Boolean)).size || (b.started && b.finished ? Math.max(1, dayN(b.finished) - dayN(b.started) + 1) : 0);
+    const ppd = days ? (b.pages || 0) / days : 25;
+    return { b, sp, min, ses, days, ppd, hf: Math.max(0.15, Math.min(1, Math.sqrt(est / 900))), wf: 0.8 + 0.5 * cl(Math.log(Math.max(1, ppd) / 8) / Math.log(10)) };
+  }
+  const forestTrees = () => shelfBooks().slice().sort((a, b) => String(a.finished || '').localeCompare(String(b.finished || '')) || (a.addedAt || 0) - (b.addedAt || 0)).map(treeOf);
+  function treeSVG(t, x, y, h, se, lit) {
+    const wf = t.wf, F = f1, top = y - h;
+    if (t.sp === 'el') {
+      const c = se === 'win' ? '#3E6A5A' : '#3E7A5A', st = 0.22 * h, th = 0.42 * h;
+      let s = `<rect x="${F(x - h * 0.035)}" y="${F(top + 0.86 * h)}" width="${F(Math.max(2, h * 0.07))}" height="${F(0.14 * h)}" fill="#4A3424"/>`;
+      [0.15, 0.21, 0.27].forEach((k, i) => {
+        const tt = top + i * st, bb = tt + th, w = k * h * wf;
+        s += `<path d="M${F(x)} ${F(tt)}L${F(x - w)} ${F(bb)}H${F(x + w)}Z" fill="${c}"/>`;
+        if (se === 'win') s += `<path d="M${F(x)} ${F(tt)}L${F(x - w * 0.37)} ${F(tt + th * 0.34)}H${F(x + w * 0.37)}Z" fill="#F4F1E8"/>`;
+        if (lit && i) [[-0.55, -0.12], [0.1, -0.35], [0.5, -0.1]].forEach(([dx, dy], j) => { s += `<circle class="lt" cx="${F(x + w * dx)}" cy="${F(bb + th * dy)}" r="${F(Math.max(0.9, h * 0.022))}" fill="${['#F0C75E', '#E46A5A', '#9FD0F0'][(i + j) % 3]}" style="--d:${(i * 3 + j) * 0.37}s"/>`; });
+      });
+      return s;
+    }
+    if (t.sp === 'ber') {
+      const tw = Math.max(2, h * 0.07);
+      let s = `<rect x="${F(x - tw / 2)}" y="${F(top)}" width="${F(tw)}" height="${F(h)}" fill="#EDE9E0"/>` + [0.3, 0.5, 0.68, 0.84].map((k, i) => `<rect x="${F(i % 2 ? x - tw / 2 : x)}" y="${F(top + k * h)}" width="${F(tw * 0.6)}" height="${F(Math.max(0.8, h * 0.026))}" fill="#3D3A36"/>`).join('');
+      if (se === 'win') s += `<path d="M${F(x)} ${F(top + h * 0.45)}l${F(-h * 0.16 * wf)} ${F(-h * 0.2)}M${F(x)} ${F(top + h * 0.3)}l${F(h * 0.15 * wf)} ${F(-h * 0.18)}M${F(x)} ${F(top + h * 0.6)}l${F(h * 0.13 * wf)} ${F(-h * 0.14)}" stroke="#E6E1D6" stroke-width="${F(Math.max(0.7, h * 0.018))}" fill="none" stroke-linecap="round"/>`;
+      else s += `<ellipse cx="${F(x)}" cy="${F(top + 0.28 * h)}" rx="${F(0.22 * h * wf)}" ry="${F(0.32 * h)}" fill="${FCR[se][0]}"/>`;
+      return s;
+    }
+    let s = `<rect x="${F(x - h * 0.05)}" y="${F(y - h * 0.57)}" width="${F(h * 0.1)}" height="${F(h * 0.57)}" fill="#5A3A22"/>`;
+    if (se === 'win') return s + `<path d="M${F(x)} ${F(y - h * 0.5)}l${F(-h * 0.22 * wf)} ${F(-h * 0.3)}M${F(x)} ${F(y - h * 0.55)}l${F(h * 0.2 * wf)} ${F(-h * 0.36)}M${F(x)} ${F(y - h * 0.56)}v${F(-h * 0.4)}M${F(x - h * 0.12 * wf)} ${F(y - h * 0.68)}l${F(-h * 0.1)} ${F(-h * 0.08)}" stroke="#5A3A22" stroke-width="${F(Math.max(0.8, h * 0.035))}" fill="none" stroke-linecap="round"/>`;
+    const c = FCR[se][1];
+    return s + `<circle cx="${F(x - 0.14 * h * wf)}" cy="${F(y - 0.7 * h)}" r="${F(0.28 * h * Math.sqrt(wf))}" fill="${c}"/><circle cx="${F(x + 0.16 * h * wf)}" cy="${F(y - 0.76 * h)}" r="${F(0.26 * h * Math.sqrt(wf))}" fill="${c}"/><circle cx="${F(x)}" cy="${F(y - 0.86 * h)}" r="${F(0.22 * h * Math.sqrt(wf))}" fill="${c}"/>`;
+  }
+  // big — лес в листе: все деревья, каждое нажимается
+  function forestSVG(trees, big, fresh = new Set(), W0) {
+    const se = SEASON(), W = Math.round(Math.max(240, Math.min(1100, W0 || (big ? 320 : 288)))), H = 200, gr = FGR[se], lit = se === 'win' && new Date().getMonth() === 11;
+    const list = trees.slice(big ? -64 : -Math.max(8, Math.round(W / 18))), n = list.length, cap = big ? Math.round(W / 36) : Math.max(5, Math.round(W / 40));
+    const rows = Math.max(1, Math.min(big ? 4 : 2, Math.ceil(n / cap)));
+    let s = `<svg class="forest${big ? ' big' : ''}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 ${H - 50}Q${W * 0.24} ${H - 72} ${W * 0.52} ${H - 58}T${W} ${H - 64}V${H}H0z" fill="${gr[0]}"/>`;
+    const per = Math.ceil(n / rows);
+    for (let r = 0; r < rows; r++) {
+      // задний ряд — старые деревья, передний — новые
+      const part = list.slice(r * per, (r + 1) * per), m = part.length, depth = rows === 1 ? 1 : 0.6 + 0.4 * r / (rows - 1);
+      const by = rows === 1 ? H - 16 : H - 50 + (34 * r) / (rows - 1) + (r === rows - 1 ? 0 : -2);
+      if (r === rows - 1) s += `<path d="M0 ${H - 26}Q${W * 0.3} ${H - 38} ${W * 0.56} ${H - 29}T${W} ${H - 33}V${H}H0z" fill="${gr[1]}"/>`;
+      part.forEach((t, k) => {
+        const rr = rng(hash(t.b.id + 'xy')), slot = W / Math.max(m, big ? 1 : 3);
+        let x = m === 1 && !big ? W * 0.3 : (k + 0.5 + (rows - 1 - r) * 0.5 / rows) * (W / m) + (rr() - 0.5) * slot * 0.3;
+        if (x > W - 8) x -= W / m / 2;
+        if (!big && Math.abs(x - W / 2) < 8) x += 12;
+        const y = by + (rr() - 0.5) * 4, h = (big ? 30 + 58 * t.hf : 32 + 50 * t.hf) * depth;
+        const nw = fresh.has(t.b.id);
+        s += `<g class="tr${nw ? ' grow' : ''}"${nw ? ` style="--d:${(0.4 + 0.18 * k).toFixed(2)}s"` : ''}${big ? ` data-act="tree" data-id="${esc(t.b.id)}"` : ''}>${big ? `<rect x="${f1(x - h * 0.3)}" y="${f1(y - h)}" width="${f1(h * 0.6)}" height="${f1(h)}" fill="transparent"/>` : ''}${treeSVG(t, x, y, h, se, lit && h > 44)}</g>`;
+      });
+    }
+    if (se === 'win') { const r = rng(7); for (let i = 0; i < 26; i++) s += `<circle cx="${f1(r() * W)}" cy="${f1(r() * H * 0.9)}" r="${f1(0.6 + r() * 0.9)}" fill="#fff" opacity=".85"/>`; }
+    return s + '</svg>';
+  }
+  // срез дерева: кольцо — сессия, толщина — минуты, трещина — перерыв больше недели
+  function ringsSVG(t, size = 92) {
+    let ss = t.ses.slice();
+    while (ss.length > 60) { const nx = []; for (let i = 0; i < ss.length; i += 2) nx.push(ss[i + 1] ? { d: ss[i + 1].d, n: ss[i + 1].n, m: ss[i].m + ss[i + 1].m } : ss[i]); ss = nx; }
+    const r = rng(hash(t.b.id + 'cut')), a1 = r() * 6.3, a2 = r() * 6.3, a3 = r() * 6.3, R = 44, P = 3;
+    const sq = ss.map((x) => Math.sqrt(x.m)), tot = sq.reduce((s, x) => s + x, 0) || 1;
+    const rad = []; let acc = P; sq.forEach((x) => { acc += Math.max(0.5, (R - P) * x / tot); rad.push(acc); });
+    const k = (R - P) / (acc - P); for (let i = 0; i < rad.length; i++) rad[i] = P + (rad[i] - P) * k;
+    const shape = (rr) => { let d = ''; for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, q = rr * (1 + 0.06 * Math.sin(2 * a + a1) + 0.035 * Math.sin(3 * a + a2) + 0.02 * Math.sin(5 * a + a3)); d += (i ? 'L' : 'M') + f1(50 + q * Math.cos(a)) + ' ' + f1(50 + q * Math.sin(a)); } return d + 'Z'; };
+    let s = `<svg class="rings" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><path d="${shape(R + 4)}" fill="#8A5A33"/>`;
+    for (let i = rad.length - 1; i >= 0; i--) s += `<path d="${shape(rad[i])}" fill="${i % 2 ? '#D9A468' : '#CC9358'}" stroke="#A9733F" stroke-width=".55"/>`;
+    s += `<path d="${shape(P)}" fill="#A9733F"/>`;
+    const gaps = [];
+    for (let i = 1; i < ss.length; i++) if (ss[i].d && ss[i - 1].d) { const g = dayN(ss[i].d) - dayN(ss[i - 1].d); if (g > 7) gaps.push([g, i]); }
+    for (const [, i] of gaps.sort((x, y) => y[0] - x[0]).slice(0, 3)) {
+      { const a = r() * 6.3, r0 = rad[i - 1], c = Math.cos(a), si = Math.sin(a), mid = (r0 + R) / 2, ca = Math.cos(a + 0.12), sa = Math.sin(a + 0.12); s += `<path d="M${f1(50 + r0 * c)} ${f1(50 + r0 * si)}L${f1(50 + mid * ca)} ${f1(50 + mid * sa)}L${f1(50 + (R + 3) * c)} ${f1(50 + (R + 3) * si)}" stroke="#5E3720" stroke-width="1.1" fill="none" stroke-linecap="round"/>`; }
+    }
+    return s + '</svg>';
+  }
+  const SPN = { el: 'Ель', ber: 'Берёза', dub: 'Дуб' };
+  function treeCard(t) {
+    const real = Array.isArray(t.b.ses) && t.b.ses.length, n = t.ses.length;
+    const bits = [t.b.finished ? 'Посажена ' + dayText(t.b.finished) : '', t.min ? fmtMin(t.min) : '', real ? n + ' ' + pl(n, 'сессия', 'сессии', 'сессий') : ''].filter(Boolean).join(' · ');
+    return `${ringsSVG(t)}<div><span class="k">${SPN[t.sp]}</span><b>«${esc(cvT(t.b.title))}»</b><small>${esc(bits)}</small>${t.days ? `<small>≈ ${num(Math.max(1, t.ppd))} стр. в день</small>` : ''}</div>`;
+  }
+  const FS = { id: null };
+  function forestSheet() {
+    const trees = forestTrees(), hr = new Date().getHours(), sky = hr >= 21 || hr < 6 ? 'night' : hr >= 18 ? 'eve' : 'day';
+    FS.id = trees.length ? trees[trees.length - 1].b.id : null;
+    const cnt = trees.length;
+    sheet(`<h2>Лес</h2><p class="sub">${cnt ? `${cnt} ${pl(cnt, 'дерево', 'дерева', 'деревьев')}` : 'Дочитай книгу — вырастет дерево'}</p>
+      <div class="win fwin ${sky}"><i class="sun"></i><i class="cl1"></i><i class="cl2"></i>${forestSVG(trees, true)}</div>
+      ${cnt ? `<div class="tcard"><button class="round sm" data-act="tree-step" data-k="-1" aria-label="Предыдущее дерево">${I.prev}</button><div class="tci" id="tcard">${treeCard(trees[cnt - 1])}</div><button class="round sm" data-act="tree-step" data-k="1" aria-label="Следующее дерево">${I.fwd}</button></div>` : ''}
+      <div class="flegend">${['el', 'ber', 'dub'].map((k) => `<span><svg viewBox="0 0 24 30" width="16" height="20" aria-hidden="true">${treeSVG({ sp: k, wf: 1 }, 12, 29, 27, SEASON() === 'win' ? 'sum' : SEASON(), false)}</svg>${k === 'el' ? 'русская' : k === 'dub' ? 'от 400 стр.' : 'до 400 стр.'}</span>`).join('')}</div>`, 'Лес');
+    fitSheetForest();
+  }
+  function markTree() { $$('.fwin .tr').forEach((g) => g.classList.toggle('on', g.dataset.id === FS.id)); }
+  function showTree(id) {
+    const t = forestTrees().find((x) => x.b.id === id); if (!t) return;
+    FS.id = id; const c = $('#tcard'); if (c) c.innerHTML = treeCard(t); markTree();
+  }
+  // деревья, которых ещё не видели, вырастают на глазах
+  function forestFresh(trees) {
+    const seen = ls.get('forest');
+    if (!Array.isArray(seen)) return new Set(trees.map((t) => t.b.id));
+    const s = new Set(seen); return new Set(trees.filter((t) => !s.has(t.b.id)).map((t) => t.b.id));
+  }
+  const FW = { asp: 0 };
+  function winForest() {
+    const trees = forestTrees(), fresh = forestFresh(trees);
+    if (fresh.size) setTimeout(() => { if (V.name === 'shelf' && !readerOpen) ls.set('forest', trees.map((t) => t.b.id).slice(-400)); }, 2600);
+    FW.fresh = fresh;
+    return forestSVG(trees, false, fresh, FW.asp ? FW.asp * 200 : 0);
+  }
+  // окно на iPad широкое: перерисовать лес под его настоящую форму
+  function fitForest(root) {
+    const w = $('.win', root), s = w && $('.forest', w); if (!s || !w.clientHeight) return;
+    const asp = w.clientWidth / w.clientHeight; if (Math.abs(asp * 200 - (FW.asp || 1.44) * 200) < 24 && FW.asp) return;
+    FW.asp = asp; s.outerHTML = forestSVG(forestTrees(), false, FW.fresh || new Set(), asp * 200);
+  }
+  function fitSheetForest() { const w = $('.fwin'), s = w && $('.forest', w); if (s && w.clientHeight) { s.outerHTML = forestSVG(forestTrees(), true, new Set(), w.clientWidth / w.clientHeight * 200); markTree(); } }
+
+  // ---------- ретро-3D: книги, полка и значки как модельки из игр конца 90-х ----------
+  // картинка считается в низком разрешении и растягивается крупным пикселем; текстуры «плавают» (аффинные),
+  // вершины дрожат по сетке экрана, цвет — 15 бит с растром. Интерфейс (подписи, меню, кнопки) остаётся чётким
+  const R3 = (() => {
+    let gl = null, cv = null, pg = null, vb = null, tried = false, white = null, A = {}, U = {};
+    const VS = 'attribute vec3 p;attribute vec2 t;attribute vec3 n;attribute vec3 c;uniform mat4 VP;uniform vec2 S;uniform vec3 L;varying vec3 vt;varying vec3 vc;' +
+      'void main(){vec4 q=VP*vec4(p,1.);q.xy=floor(q.xy/q.w*S+.5)/S*q.w;gl_Position=q;vt=vec3(t*q.w,q.w);float d=max(dot(normalize(n),L),0.);vc=c*(.46+.6*d);}';
+    const FS = 'precision mediump float;uniform sampler2D T;varying vec3 vt;varying vec3 vc;' +
+      'float b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}' +
+      'void main(){vec4 x=texture2D(T,vt.xy/vt.z);if(x.a<.5)discard;vec3 k=x.rgb*vc;float d=b2(gl_FragCoord.xy*.5)*.25+b2(gl_FragCoord.xy)-.47;gl_FragColor=vec4(floor(k*31.+.5+d)/31.,1.);}';
+    const cnv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; if (f) f(x, w, h); return c; };
+    function upload(c, t, rep) {
+      t = t || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      const w = rep ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
+      return t;
+    }
+    function init() {
+      if (tried) return !!gl; tried = true;
+      try {
+        cv = document.createElement('canvas');
+        gl = cv.getContext('webgl', { antialias: false, preserveDrawingBuffer: true, premultipliedAlpha: false, alpha: true });
+        if (!gl) return false;
+        const sh = (ty, src) => { const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+        pg = gl.createProgram(); gl.attachShader(pg, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pg, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pg);
+        if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) throw new Error('link');
+        gl.useProgram(pg); vb = gl.createBuffer();
+        for (const k of ['p', 't', 'n', 'c']) A[k] = gl.getAttribLocation(pg, k);
+        for (const k of ['VP', 'S', 'L', 'T']) U[k] = gl.getUniformLocation(pg, k);
+        white = upload(cnv(1, 1, (x) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 1, 1); }));
+      } catch (e) { console.warn('retro3d', e); gl = null; }
+      return !!gl;
+    }
+    // текстуры: рисуются на маленьком canvas; картинки (svg) догружаются и перерисовывают текстуру
+    const TX = new Map(), IM = new Map(), subs = new Set(); let curKey = null;
+    function paint(key, e) { const x = e.c.getContext('2d'); x.clearRect(0, 0, e.c.width, e.c.height); curKey = key; try { e.draw(x, e.c.width, e.c.height); } catch (er) { console.warn(er); } curKey = null; e.t = upload(e.c, e.t, e.rep); }
+    function tex(key, w, h, draw, rep) {
+      if (!init()) return null;
+      let e = TX.get(key);
+      if (!e) {
+        if (TX.size > 500) { const [k0, e0] = TX.entries().next().value; if (e0.t) gl.deleteTexture(e0.t); TX.delete(k0); }
+        e = { c: cnv(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))), draw, t: null, rep }; TX.set(key, e); paint(key, e);
+      }
+      return e.t;
+    }
+    function pic(svg, w, h) {
+      const s = String(svg).trim().replace(/^<svg\b([^>]*)>/, (m0, at) => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}"${at.replace(/\s(width|height|xmlns)="[^"]*"/g, '')}>`);
+      const src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+      let e = IM.get(src);
+      if (!e) {
+        if (IM.size > 400) IM.delete(IM.keys().next().value);
+        e = { img: new Image(), ok: false, waits: new Set() }; IM.set(src, e);
+        e.img.onload = () => { e.ok = true; for (const k of e.waits) { const t = TX.get(k); if (t) paint(k, t); } e.waits.clear(); subs.forEach((f) => f()); };
+        e.img.src = src;
+      }
+      if (!e.ok && curKey) e.waits.add(curKey);
+      return e.ok ? e.img : null;
+    }
+    const onTex = (f) => { subs.add(f); return () => subs.delete(f); };
+    // матрицы 4×4 по столбцам, как ждёт WebGL
+    const M = {
+      id: () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+      mul(a, b) { const o = new Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; },
+      T: (x, y, z) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1],
+      S: (x, y, z) => [x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1],
+      RX: (a) => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]; },
+      RY: (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]; },
+      RZ: (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; },
+      P: (fov, asp, n, f) => { const t = 1 / Math.tan(fov / 2); return [t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]; },
+      look(e, a, up = [0, 1, 0]) {
+        const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], nr = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
+        const cr = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], dt = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+        const f = nr(sub(a, e)), s = nr(cr(f, up)), u = cr(s, f);
+        return [s[0], u[0], -f[0], 0, s[1], u[1], -f[1], 0, s[2], u[2], -f[2], 0, -dt(s, e), -dt(u, e), dt(f, e), 1];
+      },
+      ap: (m, v) => [m[0] * v[0] + m[4] * v[1] + m[8] * v[2] + m[12], m[1] * v[0] + m[5] * v[1] + m[9] * v[2] + m[13], m[2] * v[0] + m[6] * v[1] + m[10] * v[2] + m[14]],
+      an: (m, v) => [m[0] * v[0] + m[4] * v[1] + m[8] * v[2], m[1] * v[0] + m[5] * v[1] + m[9] * v[2], m[2] * v[0] + m[6] * v[1] + m[10] * v[2]]
+    };
+    const rgb = (h) => { const s = String(h || '#888').replace('#', ''), n = parseInt(s.length === 3 ? s.replace(/./g, '$&$&') : s.slice(0, 6), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+    // квад: 4 точки (низ-лево, низ-право, верх-право, верх-лево), нормаль, текстура и цвет
+    const quad = (out, m, pts, n, f) => { if (!f) return; const F = typeof f === 'string' ? { c: f } : f; out.push({ p: pts.map((q) => M.ap(m, q)), n: M.an(m, n), t: F.t || null, uv: F.uv || [0, 0, 1, 1], c: Array.isArray(F.c) ? F.c : rgb(F.c || '#ffffff') }); };
+    function box(out, m, x0, y0, z0, x1, y1, z1, F) {
+      quad(out, m, [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [0, 0, 1], F.f);
+      quad(out, m, [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], [0, 0, -1], F.b);
+      quad(out, m, [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], [-1, 0, 0], F.l);
+      quad(out, m, [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], [1, 0, 0], F.r);
+      quad(out, m, [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], [0, 1, 0], F.t);
+      quad(out, m, [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], [0, -1, 0], F.d);
+    }
+    function draw(target, w, h, quads, VP, light = [-0.35, 0.55, 0.76]) {
+      if (!init()) return false;
+      w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+      gl.uniformMatrix4fv(U.VP, false, new Float32Array(VP)); gl.uniform2f(U.S, w / 2, h / 2);
+      const l = Math.hypot(...light); gl.uniform3f(U.L, light[0] / l, light[1] / l, light[2] / l); gl.uniform1i(U.T, 0);
+      const groups = new Map();
+      for (const q of quads) { const t = q.t || white; let g = groups.get(t); if (!g) groups.set(t, (g = [])); g.push(q); }
+      gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.activeTexture(gl.TEXTURE0);
+      const ST = 11 * 4, IX = [0, 1, 2, 0, 2, 3];
+      for (const [t, qs] of groups) {
+        const a = new Float32Array(qs.length * 66); let k = 0;
+        for (const q of qs) {
+          const [u0, v0, u1, v1] = q.uv, UV = [[u0, v1], [u1, v1], [u1, v0], [u0, v0]];
+          for (const i of IX) { const P = q.p[i]; a[k++] = P[0]; a[k++] = P[1]; a[k++] = P[2]; a[k++] = UV[i][0]; a[k++] = UV[i][1]; a[k++] = q.n[0]; a[k++] = q.n[1]; a[k++] = q.n[2]; a[k++] = q.c[0]; a[k++] = q.c[1]; a[k++] = q.c[2]; }
+        }
+        gl.bufferData(gl.ARRAY_BUFFER, a, gl.STREAM_DRAW);
+        [['p', 3, 0], ['t', 2, 12], ['n', 3, 20], ['c', 3, 32]].forEach(([n, s, o]) => { if (A[n] < 0) return; gl.enableVertexAttribArray(A[n]); gl.vertexAttribPointer(A[n], s, gl.FLOAT, false, ST, o); });
+        gl.bindTexture(gl.TEXTURE_2D, t); gl.drawArrays(gl.TRIANGLES, 0, qs.length * 6);
+      }
+      if (target.width !== w || target.height !== h) { target.width = w; target.height = h; }
+      const x = target.getContext('2d'); x.clearRect(0, 0, w, h); x.drawImage(cv, 0, 0);
+      return true;
+    }
+    return { ok: init, tex, pic, onTex, M, rgb, box, quad, draw, cnv };
+  })();
+  const RETRO = () => !!P().retro && R3.ok();
+  const shadeC = (c, k) => { const [r, g, b] = R3.rgb(c); return [r * k, g * k, b * k]; };
+  // перенос строк для маленьких текстур
+  function wrapTxt(x, s, maxW, maxL) {
+    const out = []; let cur = '';
+    for (const w of String(s || '').split(/\s+/).filter(Boolean)) { const t = cur ? cur + ' ' + w : w; if (x.measureText(t).width <= maxW || !cur) cur = t; else { out.push(cur); cur = w; } }
+    if (cur) out.push(cur);
+    if (out.length > maxL) { out.length = maxL; out[maxL - 1] = out[maxL - 1].replace(/\s*\S*$/, '') + '…'; }
+    return out;
+  }
+  // текстуры книги: обложка 84 пикселя в ширину, корешок, обрез и задняя сторонка
+  const TXW = 84;
+  function texFront(b, F) {
+    const k = TXW / F.w, H = Math.round(F.h * k), key = ['f', b.id, b.color, b.title, b.author, b.art, b.ill, coverP(b), F.w, F.h].join('|');
+    let art = null;
+    return R3.tex(key, TXW, H, (x, w, h) => {
+      x.fillStyle = b.color; x.fillRect(0, 0, w, h);
+      const im = R3.pic(art || (art = artSVG(b)), w, h * 0.62); if (im) x.drawImage(im, 0, -21 * k, w, h * 0.62);
+      x.strokeStyle = 'rgba(30,34,48,.22)'; x.lineWidth = 1; x.strokeRect(22 * k + 0.5, 12 * k + 0.5, w - 34 * k - 1, h - 24 * k - 1);
+      x.fillStyle = 'rgba(30,34,48,.18)'; x.fillRect(0, 0, Math.max(1, 6 * k), h);
+      x.fillStyle = '#1E2230'; x.textBaseline = 'alphabetic';
+      const fs = Math.max(7, Math.round((F.hard ? 26 : 22) * k)), lx = 32 * k, mw = w - lx - 22 * k;
+      x.font = `700 ${fs}px Unbounded, system-ui, sans-serif`;
+      const lines = wrapTxt(x, cvT(b.title), mw, 3);
+      let y = h - 44 * k - Math.round(14 * k) - 9 * k;
+      x.globalAlpha = 0.75; x.font = `700 ${Math.max(5, Math.round(12 * k))}px Manrope, system-ui, sans-serif`; x.fillText(cvA(b.author || ''), lx, h - 44 * k, mw);
+      x.fillRect(lx, y + 2, Math.round(26 * k), 1); x.globalAlpha = 1;
+      x.font = `700 ${fs}px Unbounded, system-ui, sans-serif`;
+      for (let i = lines.length - 1; i >= 0; i--) { y -= 4; x.fillText(lines[i], lx, y); y -= fs; }
+    });
+  }
+  function texBack(b, F) {
+    const k = TXW / F.w, H = Math.round(F.h * k), p = P(), ink = (INK[p.ink] || INK.clay)[0], sym = SYM[p.sym] || SYM.star;
+    const key = ['b', b.id, b.color, b.rating, b.review, p.ink, p.sym, p.initials, F.w, F.h].join('|');
+    return R3.tex(key, TXW, H, (x, w, h) => {
+      x.fillStyle = b.color; x.fillRect(0, 0, w, h);
+      x.fillStyle = 'rgba(242,239,232,.55)'; x.fillRect(10 * k, 14 * k, w - 26 * k, h * 0.5);
+      x.fillStyle = 'rgba(30,34,48,.5)'; x.font = `800 ${Math.max(5, Math.round(10 * k))}px Manrope, system-ui, sans-serif`; x.fillText('МОЯ ОЦЕНКА', 16 * k, 30 * k);
+      for (let i = 0; i < 5; i++) { x.fillStyle = i < (b.rating || 0) ? '#1E2230' : 'rgba(30,34,48,.2)'; x.fillRect(w - 26 * k - (5 - i) * 4, 25 * k, 3, 3); }
+      x.fillStyle = '#1E2230'; x.font = `italic 600 ${Math.max(6, Math.round(14 * k))}px Manrope, system-ui, sans-serif`;
+      wrapTxt(x, b.review || '…', w - 36 * k, 6).forEach((l, i) => x.fillText(l, 16 * k, 48 * k + i * Math.round(20 * k)));
+      const cx = 16 * k + 14, cy = h - 22 * k - 14;
+      x.strokeStyle = ink; x.lineWidth = 1; x.beginPath(); x.arc(cx, cy, 12, 0, Math.PI * 2); x.stroke();
+      try { x.save(); x.translate(cx - 6, cy - 9); x.scale(0.5, 0.5); const pa = new Path2D(sym.d); if (sym.solid) { x.fillStyle = ink; x.fill(pa); } else { x.strokeStyle = ink; x.lineWidth = 2; x.stroke(pa); } x.restore(); } catch (e) {}
+      if (p.initials) { x.fillStyle = ink; x.font = `700 6px Unbounded, system-ui, sans-serif`; x.textAlign = 'center'; x.fillText(p.initials, cx, cy + 8); x.textAlign = 'left'; }
+    });
+  }
+  // корешок: w×h в пикселях модели, текст снизу вверх
+  function texSpine(b, w, h, sc = 0.5) {
+    const W = Math.max(6, Math.round(w * sc)), Hh = Math.max(16, Math.round(h * sc)), key = ['s', b.id, b.color, b.title, b.mark, b.reads > 1, W, Hh].join('|');
+    return R3.tex(key, W, Hh, (x, cw, ch) => {
+      x.fillStyle = b.color; x.fillRect(0, 0, cw, ch);
+      x.fillStyle = 'rgba(255,255,255,.22)'; x.fillRect(0, 0, 1, ch); x.fillStyle = 'rgba(30,34,48,.14)'; x.fillRect(cw - 1, 0, 1, ch);
+      if (b.reads > 1) { x.fillStyle = '#E8C66A'; x.fillRect(0, Math.round(ch * 0.07), cw, 1); x.fillRect(0, Math.round(ch * 0.93), cw, 1); }
+      x.fillStyle = 'rgba(30,34,48,.28)'; const r = Math.max(1, Math.round(cw * 0.18)); x.fillRect(Math.round(cw / 2 - r), Math.round(ch * 0.1), r * 2, r * 2);
+      x.save(); x.translate(cw / 2, ch - Math.round(ch * 0.06)); x.rotate(-Math.PI / 2);
+      const fs = Math.max(5, Math.min(Math.round(cw * 0.55), 8)); x.font = `700 ${fs}px Manrope, system-ui, sans-serif`; x.fillStyle = '#1E2230'; x.textBaseline = 'middle';
+      let t = cvT(b.title); const mw = ch * 0.74; while (t.length > 2 && x.measureText(t).width > mw) t = t.slice(0, -2) + '…';
+      x.fillText(t, 0, 0.5); x.restore();
+    });
+  }
+  const texPages = () => R3.tex('pages', 8, 32, (x, w, h) => { x.fillStyle = '#F4EEDD'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(120,100,70,.16)'; for (let i = 1; i < h; i += 2) x.fillRect(0, i, w, 1); });
+  const texWood = () => R3.tex('wood', 64, 16, (x, w, h) => {
+    x.fillStyle = '#8C5A34'; x.fillRect(0, 0, w, h); const r = rng(11);
+    for (let y = 0; y < h; y += 3) { x.fillStyle = 'rgba(60,30,12,.22)'; x.fillRect(0, y, w, 1); }
+    for (let i = 0; i < 40; i++) { x.fillStyle = r() > 0.5 ? 'rgba(50,25,10,.3)' : 'rgba(200,140,80,.25)'; x.fillRect(Math.floor(r() * w), Math.floor(r() * h), 4 + Math.floor(r() * 14), 1); }
+  }, true);
+  const texWeave = (dark) => R3.tex('weave' + (dark ? 1 : 0), 32, 32, (x, w, h) => {
+    x.fillStyle = dark ? '#DCCFB2' : '#EAE0CA'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < w; i += 2) { x.fillStyle = 'rgba(120,96,60,.10)'; x.fillRect(i, 0, 1, h); x.fillRect(0, i, w, 1); }
+    const r = rng(dark ? 5 : 3); for (let i = 0; i < 30; i++) { x.fillStyle = 'rgba(120,96,60,.12)'; x.fillRect(Math.floor(r() * w), Math.floor(r() * h), 1, 1); }
+  }, true);
+  // книга целиком: обложка, корешок и блок страниц — три коробки
+  function r3BookQuads(b, m) {
+    const F = bookFmt(b), w = F.w, h = F.h, T = F.T, c = F.hard ? Math.max(2.5, T * 0.09) : 1.4, ov = F.hard ? 4 : 0.6;
+    const col = b.color, edge = shadeC(col, 0.82), out = [], pg = texPages();
+    const x0 = -w / 2, x1 = w / 2, y0 = -h / 2, y1 = h / 2, z0 = -T / 2, z1 = T / 2;
+    R3.box(out, m, x0, y0, z1 - c, x1, y1, z1, { f: { t: texFront(b, F) }, r: { c: edge }, t: { c: edge }, d: { c: edge } });
+    R3.box(out, m, x0, y0, z0, x1, y1, z0 + c, { b: { t: texBack(b, F) }, r: { c: edge }, t: { c: edge }, d: { c: edge } });
+    R3.box(out, m, x0, y0, z0, x0 + c, y1, z1, { l: { t: texSpine(b, T, h, TXW / w * 2) }, t: { c: edge }, d: { c: edge } });
+    R3.box(out, m, x0 + c, y0 + ov, z0 + c, x1 - ov, y1 - ov, z1 - c, { r: { t: pg }, t: { t: pg, c: [0.96, 0.96, 0.96] }, d: { t: pg, c: [0.8, 0.8, 0.8] } });
+    return out;
+  }
+  // вертушка: поворот пальцем с инерцией, в покое модель слегка покачивается
+  function r3Turn(wrap, build, o = {}) {
+    const cvs = $('canvas', wrap); if (!cvs) return null;
+    const S = { ry: o.ry0 != null ? o.ry0 : -0.45, rx: -0.12, vy: 0, vx: 0, drag: null, idle: 0, moved: 0, off: () => 0 };
+    Object.assign(S, o);
+    const px = o.px || 3;
+    const frame = () => {
+      const W = wrap.clientWidth, H = wrap.clientHeight; if (!W || !H) return;
+      const w = Math.round(W / px), h = Math.round(H / px), sc = build(S, w, h);
+      if (sc) R3.draw(cvs, w, h, sc.quads, sc.VP, sc.light);
+    };
+    wrap.addEventListener('pointerdown', (e) => { S.drag = { x: e.clientX, y: e.clientY, t: performance.now() }; S.moved = 0; S.vx = S.vy = 0; });
+    wrap.addEventListener('pointermove', (e) => {
+      if (!S.drag) return;
+      const now = performance.now(), dt = Math.max(8, now - S.drag.t), dx = e.clientX - S.drag.x, dy = e.clientY - S.drag.y;
+      S.moved += Math.abs(dx) + Math.abs(dy); if (S.moved < 6) return;
+      try { wrap.setPointerCapture(e.pointerId); } catch (er) {}
+      S.ry += dx * 0.011; S.rx = Math.max(-1, Math.min(1, S.rx + dy * 0.008));
+      S.vy = 0.6 * (dx * 0.011 / dt * 16) + 0.4 * S.vy; S.vx = 0.6 * (dy * 0.008 / dt * 16) + 0.4 * S.vx;
+      S.drag = { x: e.clientX, y: e.clientY, t: now };
+    });
+    const up = () => { if (!S.drag) return; if (S.moved >= 6) DR.noClick = Date.now() + 400; S.drag = null; S.idle = performance.now(); };
+    wrap.addEventListener('pointerup', up); wrap.addEventListener('pointercancel', up);
+    wrap.addEventListener('touchmove', (e) => { if (S.drag && S.moved >= 6) e.preventDefault(); }, { passive: false });
+    const still = reduceMo(); let last = 0;
+    const loop = (now) => {
+      if (!document.body.contains(wrap)) return;
+      if (!S.drag) {
+        if (Math.abs(S.vx) + Math.abs(S.vy) > 0.002) { S.ry += S.vy; S.rx = Math.max(-1, Math.min(1, S.rx + S.vx)); S.vx *= 0.93; S.vy *= 0.93; S.idle = now; }
+        else if (now - S.idle > 1200) {
+          const off = S.off(), base = Math.round((S.ry - off) / (Math.PI * 2)) * Math.PI * 2 + off;
+          const tY = base - 0.42 + (still ? 0 : Math.sin(now / 1700) * 0.2), tX = -0.12 + (still ? 0 : Math.sin(now / 2300) * 0.06);
+          S.ry += (tY - S.ry) * 0.05; S.rx += (tX - S.rx) * 0.05;
+        }
+      }
+      if (now - last > 30) { last = now; frame(); }
+      requestAnimationFrame(loop);
+    };
+    frame(); requestAnimationFrame(loop);
+    R3.onTex(() => { if (document.body.contains(wrap)) frame(); });
+    return S;
+  }
+  const r3cam = (w, h, dist, fov = 0.5) => R3.M.mul(R3.M.P(fov, w / h, dist * 0.3, dist * 3), R3.M.look([0, 0, dist], [0, 0, 0]));
+  function r3StartBook(b) {
+    const wrap = $('#r3book'); if (!wrap || !b) return;
+    const F = bookFmt(b);
+    r3Turn(wrap, (S, w, h) => {
+      const m = R3.M.mul(R3.M.RX(S.rx), R3.M.RY(S.ry)), dist = Math.max(F.h, F.w) * 2.35;
+      return { quads: r3BookQuads(b, m), VP: r3cam(w, h, dist) };
+    }, { off: () => (V.flipped ? Math.PI : 0), ry0: V.flipped ? Math.PI - 0.45 : -0.45, px: 3 });
+  }
+  // значок: эмаль спереди, металл слоями — получается толщина
+  // svg значка строится один раз: в нём уникальный id клипа, и новая строка грузилась бы заново
+  const texPin = (c, on) => { let svg = null; return R3.tex(['p', c.e, c.c, on].join('|'), 64, 64, (x, w, h) => { const im = R3.pic(svg || (svg = pinSVG(c.e, c.c, on, 64)), w, h); if (im) x.drawImage(im, 0, 0, w, h); }); };
+  const texPinM = (e) => R3.tex('pm|' + e, 64, 64, (x, w, h) => { const im = R3.pic(`<svg viewBox="0 0 100 100"><g fill="#fff" stroke="#fff" stroke-width="9.5" stroke-linejoin="round">${(PIN[e] || PIN.star).s}</g></svg>`, w, h); if (im) x.drawImage(im, 0, 0, w, h); });
+  function r3PinQuads(out, c, on, m, sz, layers, back) {
+    const s = sz / 2, metal = on ? R3.rgb('#B48A3C') : R3.rgb('#4A5066'), d = sz * (back ? 0.0065 : 0.012);
+    const face = (z, f, rev) => R3.quad(out, m, rev ? [[s, -s, z], [-s, -s, z], [-s, s, z], [s, s, z]] : [[-s, -s, z], [s, -s, z], [s, s, z], [-s, s, z]], [0, 0, rev ? -1 : 1], f);
+    for (let k = layers; k >= 1; k--) face(-k * d, { t: texPinM(c.e), c: metal.map((v) => v * (0.75 + 0.25 * (k % 2))) });
+    face(0.01, { t: texPin(c, on) });
+    if (back) { face(-(layers + 1) * d, { t: texPinM(c.e), c: metal.map((v) => v * 1.15) }, true); R3.box(out, m, -sz * 0.03, -sz * 0.03, -(layers + 1) * d - sz * 0.14, sz * 0.03, sz * 0.03, -(layers + 1) * d, { f: '#C9A24E', b: '#C9A24E', l: '#A88238', r: '#A88238', t: '#D9B860', d: '#8E6A2A' }); R3.box(out, m, -sz * 0.09, -sz * 0.05, -(layers + 1) * d - sz * 0.16, sz * 0.09, sz * 0.05, -(layers + 1) * d - sz * 0.12, { f: '#C9A24E', b: '#C9A24E', l: '#A88238', r: '#A88238', t: '#D9B860', d: '#8E6A2A' }); }
+  }
+  function r3StartPin(c, on) {
+    const wrap = $('#r3pin'); if (!wrap) return;
+    r3Turn(wrap, (S, w, h) => {
+      const out = [], m = R3.M.mul(R3.M.RX(S.rx), R3.M.RY(S.ry));
+      r3PinQuads(out, c, on, m, 150, 9, true);
+      return { quads: out, VP: r3cam(w, h, 420) };
+    }, { ry0: -0.5, px: 3 });
+  }
+  // полка: корешки из приложения, доска из дерева, одна книга чуть накренилась, подставка в конце
+  function r3Shelf(root) {
+    $$('.shelf .row', root).forEach((row) => { try { r3Row(row); } catch (e) { console.warn('retro row', e); const bx = row.parentElement; if (bx) { bx.classList.remove('r3box'); $$('.r3c', bx).forEach((x) => x.remove()); } } });
+  }
+  function r3Row(row) {
+    {
+      const boxEl = row.parentElement, board = row.nextElementSibling; if (!boxEl || !board || !board.classList.contains('board')) return;
+      boxEl.classList.add('r3box');
+      const W = boxEl.clientWidth, RH = row.offsetHeight, BH = board.offsetHeight || 10, top = 18, bot = 14;
+      const cvs = document.createElement('canvas'); cvs.className = 'r3c'; cvs.style.cssText = `top:${-top}px;height:${RH + BH + top + bot}px`; boxEl.appendChild(cvs);
+      const items = [...row.children].map((el) => ({ el, x: el.offsetLeft, w: el.offsetWidth, h: el.offsetHeight, y: RH - el.offsetTop - el.offsetHeight }));
+      const draw = () => {
+        if (!document.body.contains(cvs)) return false;
+        const out = [], I0 = R3.M.id(), CH = RH + BH + top + bot, pxs = 2, w = Math.round(W / pxs), h = Math.round(CH / pxs);
+        let dmax = 30;
+        items.forEach((it, i) => {
+          const el = it.el;
+          if (el.classList.contains('spine')) {
+            const id = el.dataset.id, b = Store.book(id); if (!b) return;
+            const D = Math.max(34, Math.min(90, it.h * 0.46)); dmax = Math.max(dmax, D);
+            const lift = el.classList.contains('sel') ? 12 : 0, side = shadeC(b.color, 0.78), topc = R3.rgb('#EFE7D4');
+            let m = I0;
+            const nx = items[i + 1], lean = nx && nx.el.classList.contains('bookend') && nx.x - (it.x + it.w) < 8 && W - (it.x + it.w) > 60;
+            if (lean) { const a = -0.15; m = R3.M.mul(R3.M.T(it.x + it.w, 0, 0), R3.M.mul(R3.M.RZ(a), R3.M.T(-(it.x + it.w), 0, 0))); it.leanX = it.x + it.w + 52 * Math.tan(0.15) + 1; }
+            R3.box(out, m, it.x, lift, -D, it.x + it.w, it.h + lift, 0, { f: { t: texSpine(b, it.w, it.h) }, l: { c: side }, r: { c: side }, t: { c: topc }, d: { c: side } });
+          } else if (el.classList.contains('bookend')) {
+            const x = items[i - 1] && items[i - 1].leanX ? items[i - 1].leanX : it.x;
+            R3.box(out, I0, x, 0, -46, x + it.w, it.h, -4, { f: '#C9B8F0', l: '#A898D0', r: '#B4A4DC', t: '#D8CCF6' });
+          } else {
+            const sv = $('svg', el); if (!sv) return;
+            const k = 'sv|' + hash(sv.outerHTML) + '|' + it.w + 'x' + it.h;
+            const t = R3.tex(k, it.w, it.h, (x, cw, ch) => { const im = R3.pic(sv.outerHTML, cw, ch); if (im) x.drawImage(im, 0, 0, cw, ch); });
+            R3.quad(out, I0, [[it.x, it.y, -18], [it.x + it.w, it.y, -18], [it.x + it.w, it.y + it.h, -18], [it.x, it.y + it.h, -18]], [0, 0.3, 1], { t });
+          }
+        });
+        const wt = texWood();
+        R3.box(out, I0, -4, -BH, -dmax - 10, W + 4, 0, 10, { f: { t: wt, uv: [0, 0, (W + 8) / 64, 1] }, t: { t: wt, uv: [0, 0, (W + 8) / 64, 2.5], c: [1.12, 1.12, 1.12] }, l: { t: wt, c: [0.7, 0.7, 0.7] }, r: { t: wt, c: [0.7, 0.7, 0.7] } });
+        const fov = Math.min(0.22, 0.22 * 380 / W), dist = (CH / 2) / Math.tan(fov / 2), cy = (RH - BH - bot + top) / 2;
+        const eye = [W / 2 + dist * 0.05, cy + dist * 0.07, dist], at = [W / 2, cy - 2, -dmax * 0.2];
+        const VP = R3.M.mul(R3.M.P(fov, W / CH, dist * 0.4, dist * 2.5), R3.M.look(eye, at));
+        R3.draw(cvs, w, h, out, VP);
+        return true;
+      };
+      draw();
+      const un = R3.onTex(() => { if (!draw()) un(); });
+    }
+  }
+  // шоппер: доска со значками становится 3D, наклоняется пальцем; подписи и кнопки — обычные
+  function r3Tote(root) {
+    const tote = $('.tote', root), bag = tote && $('#tbag', tote); if (!tote || !bag) return;
+    tote.classList.add('r3');
+    const cvs = document.createElement('canvas'); cvs.className = 'r3t'; tote.appendChild(cvs);
+    const m0 = workMap(), pins = pinsOf(), list = allCols().filter((c) => pins[c.k] && badgeOn(c.k, colStat(c, m0)));
+    const S = { ry: (ui.tside ? Math.PI : 0), rx: 0, tilt: 0, tiltX: 0, drag: null };
+    const draw = () => {
+      if (!document.body.contains(cvs)) return false;
+      const W = bag.clientWidth, H = bag.clientHeight, top = bag.offsetTop, CW = tote.clientWidth, CH = top + H + 30, px = 2.5;
+      cvs.style.height = CH + 'px';
+      const out = [], cx = W / 2, cyy = H / 2;
+      const m = R3.M.mul(R3.M.T(0, 0, 0), R3.M.mul(R3.M.RX(S.rx + S.tiltX), R3.M.RY(S.ry + S.tilt)));
+      const tb = (x0, y0, z0, x1, y1, z1, F) => R3.box(out, m, x0 - cx, y0 - cyy, z0, x1 - cx, y1 - cyy, z1, F);
+      tb(0, 0, -8, W, H, 0, { f: { t: texWeave(0), uv: [0, 0, W / 64, H / 64] }, b: { t: texWeave(1), uv: [0, 0, W / 64, H / 64] }, l: '#CFC1A2', r: '#CFC1A2', t: '#E4D8BE', d: '#BFB090' });
+      // ручки: дуги из коротких брусков
+      [[W * 0.16, W * 0.42], [W * 0.58, W * 0.84]].forEach(([a, z]) => {
+        const r = (z - a) / 2, mx = a + r, n = 9;
+        for (let i = 0; i < n; i++) {
+          const t0 = Math.PI * i / n, t1 = Math.PI * (i + 1) / n, xa = mx - r * Math.cos(t0), xb = mx - r * Math.cos(t1), ya = H + r * Math.sin(t0) * 0.8, yb = H + r * Math.sin(t1) * 0.8;
+          tb(Math.min(xa, xb) - 4, Math.min(ya, yb) - 4, -6, Math.max(xa, xb) + 4, Math.max(ya, yb) + 4, -2, { f: '#D9CCB0', b: '#C9BB9C', t: '#E6DAC0', l: '#CDBF9F', r: '#CDBF9F', d: '#BFB090' });
+        }
+      });
+      list.forEach((c) => {
+        const p = pins[c.k], el = $(`.tpin[data-k="${CSS.escape(c.k)}"]`, bag), sz = el ? el.offsetWidth : 54, back = (p.s || 0) === 1;
+        const x = back ? W - p.x * W : p.x * W, y = H - p.y * H;
+        const pm = R3.M.mul(m, R3.M.mul(R3.M.T(x - cx, y - cyy, back ? -8 - 4 : 4), R3.M.mul(back ? R3.M.RY(Math.PI) : R3.M.id(), R3.M.RZ(-(p.r || 0) * Math.PI / 180))));
+        r3PinQuads(out, c, true, pm, sz, 3, false);
+      });
+      const fov = 0.42, dist = (CH / 2) / Math.tan(fov / 2), cY = top + H / 2 - CH / 2, VP = R3.M.mul(R3.M.P(fov, CW / CH, dist * 0.4, dist * 2.5), R3.M.look([0, cY + dist * 0.05, dist], [0, cY, 0]));
+      R3.draw(cvs, Math.round(CW / px), Math.round(CH / px), out, VP);
+      return true;
+    };
+    // наклон пальцем: горизонтальное движение поворачивает доску, вертикальное — листает страницу
+    tote.addEventListener('pointerdown', (e) => { if (e.target.closest('button:not(.tpin)')) return; S.drag = { x: e.clientX, y: e.clientY }; });
+    tote.addEventListener('pointermove', (e) => { if (!S.drag || PD.on) return; S.tilt = Math.max(-0.6, Math.min(0.6, (e.clientX - S.drag.x) * 0.006)); S.tiltX = Math.max(-0.3, Math.min(0.3, (e.clientY - S.drag.y) * 0.003)); if (Math.abs(e.clientX - S.drag.x) > 6) DR.noClick = Date.now() + 300; });
+    const up = () => { S.drag = null; };
+    tote.addEventListener('pointerup', up); tote.addEventListener('pointercancel', up);
+    const still = reduceMo();
+    const loop = (now) => {
+      if (!draw()) return;
+      const tgt = ui.tside ? Math.PI : 0; S.ry += (tgt - S.ry) * 0.12;
+      if (!S.drag) { S.tilt *= 0.9; S.tiltX *= 0.9; if (!still) { S.rx = Math.sin(now / 2600) * 0.05; S.tilt += Math.sin(now / 1900) * 0.002; } }
+      setTimeout(() => requestAnimationFrame(loop), 30);
+    };
+    requestAnimationFrame(loop);
+  }
+  // тумбочка: деревянная текстура крупным пикселем
+  let woodURL = null;
+  function retroBody() {
+    const on = RETRO(); document.documentElement.classList.toggle('retro', on);
+    if (on && !woodURL) {
+      const c = R3.cnv(32, 16, (x, w, h) => { x.fillStyle = '#7A4A2A'; x.fillRect(0, 0, w, h); const r = rng(4); for (let i = 0; i < 34; i++) { x.fillStyle = r() > 0.5 ? 'rgba(40,20,8,.3)' : 'rgba(180,120,70,.25)'; x.fillRect(Math.floor(r() * w), Math.floor(r() * h), 2 + Math.floor(r() * 8), 1); } });
+      woodURL = c.toDataURL(); document.documentElement.style.setProperty('--r3wood', `url(${woodURL})`);
+    }
+  }
+  function retroAfter(scr) {
+    retroBody(); if (!RETRO()) return;
+    try {
+      if (V.name === 'book') r3StartBook(Store.book(V.id));
+      if (V.name === 'shelf' || V.name === 'col') r3Shelf(scr);
+      if (V.name === 'cols') r3Tote(scr);
+    } catch (e) { console.warn('retro', e); }
   }
 
   // ---------- подоконник ----------
@@ -1046,8 +1719,8 @@
     }
     const rest = list.length - i;
     return `<section class="sill dz" data-zone="sill" aria-label="Подоконник"><div class="lab2">Подоконник</div>
-      <div class="win ${sky}" aria-hidden="true"><i class="sun"></i><i class="cl1"></i><i class="cl2"></i><i class="pane"></i></div>
-      <div class="ledge"><div class="stacks">${stacks.map((s) => `<div class="stk">${s.map((b) => lyingHTML(b, 'lb')).join('')}</div>`).join('')}${rest ? `<button class="more2" data-act="sill-list">+${rest}</button>` : ''}${list.length ? '' : '<span class="shint">сюда — книги на потом</span>'}${CACTUS}</div><div class="sb"></div></div>
+      <div class="win ${sky}" data-act="forest" role="button" aria-label="Лес за окном"><i class="sun"></i><i class="cl1"></i><i class="cl2"></i>${winForest()}<i class="pane"></i></div>
+      <div class="ledge"><div class="stacks">${stacks.map((s) => `<div class="stk">${s.map((b) => lyingHTML(b, 'lb')).join('')}</div>`).join('')}${rest ? `<button class="more2" data-act="sill-list">+${rest}</button>` : ''}${CACTUS}</div><div class="sb"></div></div>
       <div class="radi" aria-hidden="true"></div></section>`;
   }
 
@@ -1165,9 +1838,9 @@
       const cover = `<div class="bigcover${s.stage === 'making' ? ' grow' : ''}" id="bigc" style="background-color:${esc(b.color)}">${coverDeco(b)}<div class="ft"><b class="${s.stage === 'making' ? 't1' : ''}" id="bc-t" ${fitT(cvT(b.title), 22)}>${esc(cvT(b.title))}</b><span class="${s.stage === 'making' ? 't2' : ''}" id="bc-a">${esc(cvA(b.author))}</span></div></div>`;
       if (s.stage === 'making') return `<div class="scr" style="gap:20px">${head}<div class="making">${cover}<div class="sub" style="font-size:14px">Собираю обложку<span class="dotsa">…</span></div></div></div>`;
       return `<div class="scr" style="gap:18px">${head}<div class="pair">${cover}<div class="spv"><div class="s" id="bigs" style="background:${esc(b.color)}"><i class="mk ${esc(b.mark)}"></i></div><i></i><span>корешок<br>${num(b.pages)} стр.</span></div></div>
-        <div class="col"><div class="sub" style="text-align:center">Нравится обложка? Её можно перебрать</div><div class="btns"><button class="btn s sm" data-act="imp-color">Цвет</button><button class="btn s sm" data-act="imp-art">Узор</button><button class="btn s sm" data-act="imp-mark">Знак</button></div></div>
+        <div class="col"><div class="btns"><button class="btn s sm" data-act="imp-color">Цвет</button><button class="btn s sm" data-act="imp-art">Узор</button><button class="btn s sm" data-act="imp-mark">Знак</button></div></div>
         <div class="edit2"><input id="imp-t" value="${esc(b.title)}" aria-label="Название" placeholder="Название"><input id="imp-a" value="${esc(b.author)}" aria-label="Автор" placeholder="Автор"></div>
-        ${colsOfWork(workOf(b)).length ? `<div class="linked">${pinSVG(colsOfWork(workOf(b))[0].e, colsOfWork(workOf(b))[0].c, true, 26)}<span>Книга нашлась в подборках: ${colsOfWork(workOf(b)).map((c) => esc(c.t)).join(', ')}</span></div>` : ''}
+        ${colsOfWork(workOf(b)).length ? `<div class="linked">${pinSVG(colsOfWork(workOf(b))[0].e, colsOfWork(workOf(b))[0].c, true, 26)}<span>${colsOfWork(workOf(b)).map((c) => esc(c.t)).join(', ')}</span></div>` : ''}
         <div class="col"><div class="btns"><button class="btn s sm" data-act="imp-sill" data-id="${esc(b.id)}">На подоконник</button><button class="btn s sm" data-act="imp-stand">На тумбочку</button></div><button class="btn p" data-act="read" data-id="${esc(b.id)}">Начать читать</button></div></div>`;
     }
     if (!classics) loadClassics().then(() => { if (V.name === 'import') render(); });
@@ -1189,10 +1862,10 @@
     return `<div class="scr" style="gap:22px">${head}
       ${s.err ? `<div class="err" role="alert">${esc(s.err)}</div>` : ''}
       <button class="drop" data-act="pick-file">${I.upload}<b>Выбрать файл</b><span>EPUB · FB2 · TXT · PDF — или перетащи сюда</span></button>
-      <button class="colink" data-act="tab" data-tab="cols"><span class="pmini">${pinSVG('feather', '#A8473A', true, 34)}</span><span><b>Подборки и значки</b><small>${ncol} ${pl(ncol, 'подборка', 'подборки', 'подборок')} · отмечай прочитанное даже без файла</small></span>${I.fwd}</button>
+      <button class="colink" data-act="tab" data-tab="cols"><span class="pmini">${pinSVG('feather', '#A8473A', true, 34)}</span><span><b>Подборки и значки</b><small>${ncol} ${pl(ncol, 'подборка', 'подборки', 'подборок')}</small></span>${I.fwd}</button>
       <div class="cls" id="classics"><div class="lab" style="margin-bottom:6px">Бесплатная классика</div>${classics ? cl : '<div class="sub">Загружаю список…</div>'}</div>
-      ${ocl ? `<div class="cls" id="originals"><div class="lab">В оригинале — для изучения языка</div><p class="sub" style="margin:-2px 0 6px">Зажимай незнакомые слова и сохраняй в словарь — потом повторишь карточками</p>${ocl}</div>` : ''}
-      <p class="sub">Файлы читаются прямо здесь. Текст книги хранится ${Store.S.mode === 'cloud' ? 'в облаке Claude, вместе с твоей полкой' : 'на этом устройстве'}.</p></div>`;
+      ${ocl ? `<div class="cls" id="originals"><div class="lab">В оригинале — для изучения языка</div>${ocl}</div>` : ''}
+      </div>`;
   }
   function newBook(meta) {
     const h = hash(meta.title + '|' + meta.author);
@@ -1246,8 +1919,8 @@
       const start = pday((isRe(b) && b.reStart) || b.started || b.added), n = Math.max(1, Math.round((pday(today()) - start) / 864e5) + 1);
       return `<div class="fin"><div style="flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center">
         <div class="bigcover sm" style="width:120px;height:176px;background-color:${esc(b.color)}">${coverDeco(b)}</div>
-        <h1 style="margin-top:12px;font:italic 500 34px/40px var(--bk)">Конец</h1>
-        <div class="sub" style="font-size:14px;line-height:20px">${esc(b.title)} · ${num(b.pages)} стр.<br>прочитано за ${n} ${pl(n, 'день', 'дня', 'дней')}${readMin(b) ? '<br>' + waxLine(readMin(b)) : ''}</div></div>
+        <h1 style="margin-top:12px;font:700 30px/36px var(--hd)">Конец</h1>
+        <div class="sub" style="font-size:14px;line-height:20px">${esc(b.title)} · ${num(b.pages)} стр.<br>прочитано за ${n} ${pl(n, 'день', 'дня', 'дней')}${readMin(b) ? ' · ' + fmtMin(readMin(b)) : ''}</div></div>
         <button class="btn p" style="flex:none" data-act="place">Поставить на полку</button></div>`;
     }
     const y = b.year, W = shelfW() - spW(b.pages) - 3;
@@ -1259,9 +1932,9 @@
     return `<div class="fin" style="gap:28px;padding-top:40px"><div class="shelf"><div class="shead"><b>${y}</b><span class="r1">${all} ${pl(all, 'книга', 'книги', 'книг')} · ${num(pages)} стр.</span></div>
       <div><div class="row" style="height:${Math.round(160 * spSc())}px">${row.map((x) => spineHTML(x, false).replace('data-act="pick"', 'tabindex="-1"')).join('')}<div style="position:relative;flex:none"><div class="halo" aria-hidden="true"></div><div class="land" role="img" aria-label="${esc(b.title)} на полке">${spineHTML(b, false).replace('data-act="pick"', 'tabindex="-1"')}</div></div></div><div class="board"></div></div></div>
       <div class="r1" style="text-align:center;display:flex;flex-direction:column;gap:6px"><h1 style="font:700 22px/28px var(--hd)">${f.again ? 'Снова на полке' : 'Книга на полке'}</h1><div class="sub">${f.again ? `Прочитана ${b.reads} ${pl(b.reads, 'раз', 'раза', 'раз')} · золотое издание` : `${ORDF[all] || all + '-я'} в этом году · +${cmText(cmOf(b.pages))} см к стопке`}</div></div>
-      ${(f.badges || []).map(colById).filter(Boolean).map((c) => `<div class="newbadge r2"><span class="pw">${pinSVG(c.e, c.c, true, 72)}</span><div><b>Новый значок</b><span>«${esc(c.t)}» — подборка прочитана целиком. Значок уже приколот к шопперу</span></div></div>`).join('')}${f.col ? `<div class="sub r1" style="text-align:center;margin-top:-16px">${esc(f.col.t)}: ${f.col.done} из ${f.col.all} до значка</div>` : ''}
+      ${(f.badges || []).map(colById).filter(Boolean).map((c) => `<button class="newbadge r2" data-act="badge-card" data-k="${esc(c.k)}"><span class="kmini" aria-hidden="true"><i class="khole"></i>${pinSVG(c.e, c.c, true, 46)}</span><div><b>Тебе пришёл значок</b><span>«${esc(c.t)}»</span></div>${I.fwd}</button>`).join('')}${f.col ? `<div class="sub r1" style="text-align:center;margin-top:-16px">${esc(f.col.t)}: ${f.col.done} из ${f.col.all} до значка</div>` : ''}
       <div class="card2 r2"><div class="opt" style="font-size:14px"><span>Оценка</span><div class="rate" role="group" aria-label="Оценка">${dots}</div></div>
-        <label class="flab">Пара слов о книге<textarea id="fin-rev" class="txa" rows="2" maxlength="300" placeholder="Появится на обратной стороне обложки">${esc(b.review || '')}</textarea></label></div>
+        <label class="flab"><textarea id="fin-rev" class="txa" rows="2" maxlength="300" placeholder="Пара слов о книге">${esc(b.review || '')}</textarea></label></div>
       <button class="btn p r2" style="flex:none;margin-top:auto" data-act="fin-done">Готово</button></div>`;
   }
 
@@ -1394,7 +2067,8 @@
       <div class="btns"><div class="pill"><button class="b" data-act="fs" data-k="-1" aria-label="Меньше">A−</button><span style="font-size:14px;font-weight:700" id="fsv">${p.size}</span><button class="b" data-act="fs" data-k="1" aria-label="Больше" style="font-size:17px">A+</button></div>
       <div class="pill" role="group" aria-label="Шрифт">${[['serif', 'var(--bk)'], ['sans', 'var(--tx)']].map(([k, f]) => `<button data-act="font" data-k="${k}" aria-pressed="${p.font === k}" style="flex:1 1 0;font-family:${f};font-size:15px;font-weight:500">Аа</button>`).join('')}</div></div>
       <div class="opt"><span>Чтение</span><div class="pill" style="flex:none" role="group" aria-label="Режим чтения">${[['page', 'Листать'], ['scroll', 'Прокрутка']].map(([k, l]) => `<button data-act="flowm" data-k="${k}" aria-pressed="${(p.flowMode === 'scroll' ? 'scroll' : 'page') === k}" style="padding:0 16px">${l}</button>`).join('')}</div></div>
-      <div class="opt" id="chopt"${p.flowMode === 'scroll' ? '' : ' hidden'}><span>Главы</span><div class="pill" style="flex:none" role="group" aria-label="Переход между главами">${[[0, 'Подряд'], [1, 'По кнопке']].map(([k, l]) => `<button data-act="chm" data-k="${k}" aria-pressed="${!!p.chapBtn === !!k}" style="padding:0 14px">${l}</button>`).join('')}</div></div>`, 'Настройки текста');
+      <div class="opt" id="chopt"${p.flowMode === 'scroll' ? '' : ' hidden'}><span>Главы</span><div class="pill" style="flex:none" role="group" aria-label="Переход между главами">${[[0, 'Подряд'], [1, 'По кнопке']].map(([k, l]) => `<button data-act="chm" data-k="${k}" aria-pressed="${!!p.chapBtn === !!k}" style="padding:0 14px">${l}</button>`).join('')}</div></div>
+      ${readerOpen ? `<div class="opt"><span>Звук</span><div class="pill" style="flex:none" role="group" aria-label="Звук">${SOUNDS.map(([k, l, d]) => `<button data-act="snd" data-k="${k}" aria-label="${l}" aria-pressed="${(Ambience.kind || 'none') === k}" style="padding:0 11px">${svg(d, 18)}</button>`).join('')}</div></div>` : ''}`, 'Настройки текста');
   }
 
   // ======================= ЧТЕНИЕ =======================
@@ -1406,7 +2080,7 @@
   const contCh = () => isScroll() && !P().chapBtn;
   function rdShell(b) {
     return `<div class="reader" id="rd" role="region" aria-label="Чтение"><header class="rh"><button class="ico" data-act="rd-close" aria-label="На полку">${I.back}</button><button class="rt" data-act="rd-toc" aria-label="Оглавление">${esc(b.title)}</button>
-      <button class="ico" id="rcandle" data-act="rd-sound" aria-label="Свеча и атмосфера">${candle(true, 16, 26, waxState().level)}</button><button class="ico aa" data-act="aa" aria-label="Настройки текста">Аа</button></header>
+      <button class="ico aa" data-act="aa" aria-label="Настройки текста">Аа</button></header>
       <div class="vp" id="vp"><div class="sell" id="sell" aria-hidden="true"></div><div class="flow fpv" id="flowp" aria-hidden="true"></div><div class="flow" id="flow" lang="ru"></div><div class="flow fpv" id="flown"></div><div class="selh" id="selh"></div><div class="rload" id="rload">Открываю книгу…</div></div>
       <footer class="rf"><div class="rtrack"><i id="rbar" style="width:0"></i></div><div class="rnav"><button data-act="rd-prev" aria-label="Назад">${I.prev}</button><span id="rlabel" aria-live="polite"></span><button data-act="rd-next" aria-label="Дальше">${I.fwd}</button></div></footer></div>`;
   }
@@ -1421,7 +2095,7 @@
     if (b.status === 'sill') b.status = 'night';
     if (P().sound && P().sound !== 'none') Ambience.play(P().sound);
     readerOpen = true; R.b = b; R.sess = 0; R.acc = 0; R.lastAct = Date.now(); R.data = null; R.busy = false; R.drag = null;
-    R.mode = P().flowMode === 'scroll' ? 'scroll' : 'page'; R.waxN = waxState().n;
+    R.mode = P().flowMode === 'scroll' ? 'scroll' : 'page';
     SEL.a = SEL.f = SEL.w = null; R.sel = null;
     b.opened = Date.now(); if (!b.started) b.started = today();
     Store.saveBook(b, { quiet: true });
@@ -1452,10 +2126,6 @@
     R.acc += 10; R.sess += 10;
     if (R.acc >= 60) {
       R.acc -= 60; Store.addMinutes(R.b.id, 1);
-      // свеча в шапке тает вместе с чтением
-      const w = waxState(), el = $('#rcandle');
-      if (el) el.innerHTML = candle(true, 16, 26, w.level);
-      if (w.n > R.waxN) { R.waxN = w.n; toast(`Свеча догорела — зажигаю новую. Сгорело свечей: ${w.n}`); }
     }
   }
   function closeReader(toShelf = true) {
@@ -1808,7 +2478,7 @@
   function popMark(id, target) {
     const m = Store.S.marks.get(id); if (!m) return;
     const d = new Date(m.at || Date.now()), date = d.getDate() + ' ' + MONS[d.getMonth()];
-    if (m.kind === 'n') popAt(target, `<div class="hw" style="color:var(--pencil)">${esc(m.note)}</div><div style="font:500 16px/20px var(--hand);opacity:.8;color:var(--pencil)">— моя заметка, ${date}</div><div class="acts"><button data-act="mk-edit" data-id="${esc(m.id)}">Изменить</button><button data-act="mk-del" data-id="${esc(m.id)}">Стереть</button></div>`);
+    if (m.kind === 'n') popAt(target, `<div class="hw" style="color:var(--pencil)">${esc(m.note)}</div><div style="font:italic 500 13px/18px var(--tx);opacity:.8;color:var(--pencil)">— моя заметка, ${date}</div><div class="acts"><button data-act="mk-edit" data-id="${esc(m.id)}">Изменить</button><button data-act="mk-del" data-id="${esc(m.id)}">Стереть</button></div>`);
     else popAt(target, `<span style="opacity:.7">Цитата сохранена ${date}</span><div class="acts"><button data-act="mk-card" data-id="${esc(m.id)}">Карточка</button><button data-act="mk-copy" data-id="${esc(m.id)}">Скопировать</button><button data-act="mk-del" data-id="${esc(m.id)}">Удалить</button></div>`);
   }
 
@@ -2104,13 +2774,6 @@
     if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); next(); }
     else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); prev(); }
   });
-  function soundSheet() {
-    const min = Math.floor(R.sess / 60), cur = Ambience.kind !== 'none' ? Ambience.kind : 'none', w = waxState(), b = Store.book(R.b.id) || R.b;
-    sheet(`<div style="display:flex;gap:16px;align-items:center">${candle(true, 34, 52, w.level)}<div style="display:flex;flex-direction:column;gap:3px"><h2>${min ? `Свеча горит ${min} ${pl(min, 'минуту', 'минуты', 'минут')}` : 'Свеча зажжена'}</h2><p class="sub">${min ? `Растаяло ${gText(waxOf(min))} воска · ` : ''}от свечи осталось ${Math.round(w.level * 100)}%</p></div></div>
-      <div class="waxrow"><div><b>${gText(waxOf(b.minutes))}</b><span>за эту книгу</span></div><div><b>${gText(w.g)}</b><span>всего воска</span></div><div><b>${w.n}</b><span>${pl(w.n, 'свеча сгорела', 'свечи сгорели', 'свечей сгорело')}</span></div></div>
-      <div class="grid4" role="group" aria-label="Звук">${SOUNDS.map(([k, l, d]) => `<button class="tbtn" data-act="snd" data-k="${k}" aria-pressed="${cur === k}">${svg(d)}${l}</button>`).join('')}</div>
-      <p class="sub">Свеча — 55 г парафина и тает около 7 г за час чтения. Погаснет, когда закроешь книгу</p>`, 'Свеча и атмосфера');
-  }
   function tocSheet() {
     if (!R.data) return;
     const ch = R.data.chapters;
@@ -2122,8 +2785,8 @@
   }
   function noteSheet(sel, mark) {
     R.noteFor = { sel, mark };
-    sheet(`<h2>Заметка на полях</h2><p style="font:500 15px/21px var(--bk);opacity:.8">«${esc(trunc((mark || sel).text, 220))}»</p>
-      <textarea id="nt" class="txa" rows="3" maxlength="500" style="font:500 22px/26px var(--hand)" placeholder="Пиши, как карандашом…">${esc(mark ? mark.note : '')}</textarea>
+    sheet(`<h2>Заметка на полях</h2><p style="font:italic 500 15px/21px var(--tx);opacity:.8">«${esc(trunc((mark || sel).text, 220))}»</p>
+      <textarea id="nt" class="txa" rows="3" maxlength="500" style="font:italic 500 17px/24px var(--tx)" placeholder="Пиши, как карандашом…">${esc(mark ? mark.note : '')}</textarea>
       <div class="btns"><button class="btn s sm" data-act="sheet-close">Отмена</button><button class="btn p sm" data-act="note-save">Сохранить</button></div>`, 'Заметка');
     setTimeout(() => { const t = $('#nt'); if (t) t.focus(); }, 50);
   }
@@ -2237,20 +2900,23 @@
     },
     'open-book'(a) { go('book', { id: a.dataset.id }); },
     'go-shelf'() { go('shelf'); },
-    flip() { V.flipped = !V.flipped; ls.set('flipped', 1); const f = $('.flip'); if (f) { f.classList.toggle('on', V.flipped); const m = $('.bmeta span'); if (m) { m.hidden = false; m.textContent = V.flipped ? 'Нажми ещё раз, чтобы вернуть обложку' : 'Нажми на книгу, чтобы перевернуть'; } $('.flipbtn').setAttribute('aria-label', V.flipped ? 'Показать обложку' : 'Перевернуть книгу'); } },
+    flip() { V.flipped = !V.flipped; ls.set('flipped', 1); const f = $('.flip'); if (f) { f.classList.toggle('on', V.flipped); $('.flipbtn').setAttribute('aria-label', V.flipped ? 'Показать обложку' : 'Перевернуть книгу'); } },
     read(a) { openReader(a.dataset.id); },
     reread(a) {
       const b = Store.book(a.dataset.id); if (!b) return;
       if (!isRe(b)) { b.re = true; b.pos = { c: 0, i: 0, pct: 0 }; b.reStart = today(); b.reMin0 = b.minutes || 0; Store.saveBook(b); }
       openReader(b.id);
     },
+    forest() { forestSheet(); },
+    tree(a) { showTree(a.dataset.id); },
+    'tree-step'(a) { const ts = forestTrees(), i = ts.findIndex((t) => t.b.id === FS.id), j = (i + Number(a.dataset.k) + ts.length) % ts.length; if (ts[j]) showTree(ts[j].b.id); },
     'sill-list'() {
       const n = sillBooks();
-      sheet(`<h2>На подоконнике</h2><p class="sub">Книги на потом. Зажми книгу на подоконнике и перенеси на тумбочку, когда придёт её время</p><div class="cls">${n.map((b) => `<button class="cl" data-act="open-book-s" data-id="${esc(b.id)}"><span class="mc" style="background:${esc(b.color)}">${artSVG(b)}</span><span><b>${esc(b.title)}</b><small>${esc(b.author || '')}</small></span><em>›</em></button>`).join('')}</div>`, 'На подоконнике');
+      sheet(`<h2>На подоконнике</h2><div class="cls">${n.map((b) => `<button class="cl" data-act="open-book-s" data-id="${esc(b.id)}"><span class="mc" style="background:${esc(b.color)}">${artSVG(b)}</span><span><b>${esc(b.title)}</b><small>${esc(b.author || '')}</small></span><em>›</em></button>`).join('')}</div>`, 'На подоконнике');
     },
     'stand-list'() {
       const n = nightBooks();
-      sheet(`<h2>В ящике тумбочки</h2><p class="sub">Все книги, которые читаешь сейчас. Зажми книгу на тумбочке, чтобы переложить её на подоконник</p><div class="cls">${n.map((b) => `<button class="cl" data-act="open-book-s" data-id="${esc(b.id)}"><span class="mc" style="background:${esc(b.color)}">${artSVG(b)}</span><span><b>${esc(b.title)}</b><small>${esc(b.author)}${b.author ? ' · ' : ''}${pctOf(b)}%</small></span><em>›</em></button>`).join('')}</div>`, 'На тумбочке');
+      sheet(`<h2>В ящике тумбочки</h2><div class="cls">${n.map((b) => `<button class="cl" data-act="open-book-s" data-id="${esc(b.id)}"><span class="mc" style="background:${esc(b.color)}">${artSVG(b)}</span><span><b>${esc(b.title)}</b><small>${esc(b.author)}${b.author ? ' · ' : ''}${pctOf(b)}%</small></span><em>›</em></button>`).join('')}</div>`, 'На тумбочке');
     },
     'open-book-s'(a) { const from = V.name === 'col' ? { name: 'col', id: V.id, label: 'Подборка' } : null; closeSheet(); go('book', { id: a.dataset.id, back: from }); },
     'edit-book'(a) { editSheet(a.dataset.id); },
@@ -2303,11 +2969,28 @@
       V.fin.placed = true; render();
     },
     rate(a) { const b = Store.book(V.fin.id); if (!b) return; b.rating = +a.dataset.k; Store.saveBook(b, { soft: true, quiet: true }); $$('[data-act="rate"] i').forEach((x, k) => x.classList.toggle('on', k < b.rating)); },
-    'fin-done'() { const b = Store.book(V.fin.id); if (b) { b.review = ($('#fin-rev') || {}).value?.trim() || b.review || ''; Store.saveBook(b); } ui.sel = V.fin.id; go('shelf'); },
+    'fin-done'() {
+      const b = Store.book(V.fin.id); if (b) { b.review = ($('#fin-rev') || {}).value?.trim() || b.review || ''; Store.saveBook(b); }
+      const nb = (V.fin.badges || []).filter((k) => !pinsOf()[k] && !(V.fin.seenB || []).includes(k));
+      ui.sel = V.fin.id; go('shelf'); if (nb.length) setTimeout(() => pinSheet(nb), 350);
+    },
+    'badge-card'(a) { if (V.name === 'finished' && V.fin) V.fin.seenB = (V.fin.seenB || []).concat(a.dataset.k); BQ.length = 0; badgeCard(a.dataset.k); },
+    'bc-pin'(a) {
+      const k = a.dataset.k; pinTo(k); closeSheet();
+      if (BQ.length) return nextBadge();
+      if (V.name === 'finished') { toast('Значок на сумке'); return; }
+      if (V.name !== 'cols') go('cols'); else render();
+      setTimeout(() => { const t = $('#tote'); if (t) t.scrollIntoView({ block: 'center', behavior: reduceMo() ? 'auto' : 'smooth' }); }, 60);
+    },
+    'bc-keep'() { closeSheet(); nextBadge(); if (V.name === 'cols') render(); },
+    'bc-unpin'(a) { const pins = { ...pinsOf() }; delete pins[a.dataset.k]; Store.saveProfile({ pins }, { quiet: true }); closeSheet(); if (V.name === 'cols') render(); },
+    'tote-flip'() { ui.tside = ui.tside ? 0 : 1; const t = $('#tbag'); if (t) t.classList.toggle('flip', !!ui.tside); const n = $('.tsn'); if (n) n.textContent = ui.tside ? 'изнанка' : 'лицо'; },
+    'cards-list'() { cardsSheet(); },
+    retro() { const on = !P().retro; if (on && !R3.ok()) { toast('Это устройство не тянет 3D'); return; } Store.saveProfile({ retro: on }); },
     qf(a) { ui.qf = a.dataset.k; render(); },
     quote(a) {
       const m = Store.S.marks.get(a.dataset.id), b = m && Store.book(m.book); if (!m || !b) return;
-      sheet(`${m.kind === 'n' ? `<div style="font:500 24px/28px var(--hand)">${esc(m.note)}</div>` : ''}<p style="font:500 18px/26px var(--bk)">«${esc(m.text)}»</p><p class="sub">${esc(b.title)}${b.author ? ' · ' + esc(b.author) : ''}</p>
+      sheet(`${m.kind === 'n' ? `<div style="font:italic 600 18px/24px var(--tx)">${esc(m.note)}</div>` : ''}<p style="font:italic 500 17px/25px var(--tx)">«${esc(m.text)}»</p><p class="sub">${esc(b.title)}${b.author ? ' · ' + esc(b.author) : ''}</p>
         <div class="col"><button class="btn p sm" data-act="mk-card" data-id="${esc(m.id)}">Карточка для сторис</button><div class="btns"><button class="btn s sm" data-act="mk-copy" data-id="${esc(m.id)}">Скопировать</button><button class="btn s sm" data-act="mk-open" data-id="${esc(m.id)}">Открыть в книге</button></div>
         <button class="btn s sm danger" data-act="mk-del" data-id="${esc(m.id)}">Удалить</button></div>`, 'Цитата');
     },
@@ -2350,7 +3033,6 @@
     'rd-next'() { if (R.data) next(); },
     'rd-prev'() { if (R.data) prev(); },
     'rd-toc'() { tocSheet(); },
-    'rd-sound'() { soundSheet(); },
     'rd-finish'() { closeSheet(); finishBook(); },
     toc(a) { closeSheet(); renderChapter(+a.dataset.k, { page: 0 }); },
     async snd(a) { const k = a.dataset.k; const ok = await Ambience.play(k); Store.saveProfile({ sound: k }, { soft: true, quiet: true }); $$('[data-act="snd"]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.k === k)); if (!ok) toast('Звук недоступен в этом окне'); },
@@ -2458,6 +3140,9 @@
   document.addEventListener('selectstart', (e) => { if (!editable(e.target)) e.preventDefault(); });
   document.addEventListener('dragstart', (e) => { if (!editable(e.target)) e.preventDefault(); });
   document.addEventListener('contextmenu', (e) => { if (!editable(e.target) && !e.target.closest('#cardimg')) e.preventDefault(); });
+  const txi = (on) => { try { const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.textInput; if (h) h.postMessage(on); } catch (e) { /* не iOS */ } };
+  document.addEventListener('focusin', (e) => { if (editable(e.target)) txi(true); });
+  document.addEventListener('focusout', () => setTimeout(() => { if (!editable(document.activeElement)) txi(false); }, 80));
   app.addEventListener('input', (e) => {
     const t = e.target;
     if (t.id === 'p-ini' || t.id === 'p-sign') {

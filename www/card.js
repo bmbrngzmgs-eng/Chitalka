@@ -8,7 +8,7 @@
   async function fonts() {
     try {
       await Promise.race([
-        Promise.all(['500 60px Lora', '700 40px Unbounded', '700 30px Manrope', '600 30px Manrope'].map((f) => document.fonts.load(f, 'Ая'))),
+        Promise.all(['italic 600 60px Manrope', '700 40px Unbounded', '700 30px Manrope', '600 30px Manrope'].map((f) => document.fonts.load(f, 'Ая'))),
         new Promise((r) => setTimeout(r, 2500))
       ]);
     } catch (e) {}
@@ -54,7 +54,7 @@
     let size = o.fmt === 'square' ? 78 : 92, lines, lh;
     const q = '«' + o.text.replace(/^[«"„]+|[»"“]+$/g, '') + '»';
     for (; size >= 30; size -= 3) {
-      ctx.font = '500 ' + size + 'px Lora, Georgia, serif';
+      ctx.font = 'italic 600 ' + size + 'px Manrope, system-ui, sans-serif';
       lh = Math.round(size * 1.38);
       lines = wrap(ctx, q, maxW);
       if (lines.length * lh <= bottom - top) break;
