@@ -1,0 +1,11 @@
+{
+  "appId": "app.fotoplan.photos",
+  "appName": "Фотоплан",
+  "webDir": "www",
+  "backgroundColor": "#F4F1EA",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#F4F1EA",
+    "scrollEnabled": false
+  }
+}

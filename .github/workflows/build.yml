@@ -2,6 +2,7 @@ name: Собрать IPA и APK
 on:
   push:
     branches: [main]
+    paths-ignore: ['fotoplan/**', '.github/workflows/fotoplan.yml']
   workflow_dispatch:
 permissions:
   contents: write

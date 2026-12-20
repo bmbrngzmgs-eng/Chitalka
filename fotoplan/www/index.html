@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#F4F1EA">
+<title>Фотоплан</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Фотоплан</div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="lib" class="on">Фото</button>
+    <button data-tab="print">Печать <span class="cnt" id="cPrint"></span></button>
+    <button data-tab="plan">План <span class="cnt" id="cPost"></span></button>
+  </nav>
+  <div class="actions">
+    <label class="btn primary" id="addBtn">+ Добавить фото<input type="file" id="fileIn" accept="image/*" multiple hidden></label>
+    <button class="btn icon" id="setBtn" title="Настройки">⚙︎</button>
+  </div>
+</header>
+
+<main>
+  <section id="lib" class="view on">
+    <div class="bar">
+      <div class="chips" id="filters">
+        <button data-f="all" class="on">Все</button>
+        <button data-f="print">🖨 На печать</button>
+        <button data-f="post">📣 В канал</button>
+        <button data-f="none">Без отметок</button>
+      </div>
+      <div class="chips" id="sorts">
+        <button data-s="desc" class="on">Новые</button>
+        <button data-s="asc">Старые</button>
+        <button data-s="shuffle">🎲 Вперемешку</button>
+      </div>
+      <button class="btn" id="selBtn">Выбрать</button>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div id="libList"></div>
+  </section>
+
+  <section id="print" class="view">
+    <div class="bar">
+      <div class="stats" id="printStats"></div>
+      <div class="sp"></div>
+      <button class="btn" id="printClear">Снять все отметки</button>
+      <button class="btn primary" id="printShare">Поделиться / сохранить</button>
+    </div>
+    <div class="grid big" id="printGrid"></div>
+  </section>
+
+  <section id="plan" class="view">
+    <form class="planForm" id="planForm" onsubmit="return false">
+      <div class="row">
+        <label>Что публикуем
+          <select name="scope">
+            <option value="post">Только отмеченные 📣</option>
+            <option value="all">Все фото и подборки</option>
+          </select>
+        </label>
+        <label>Начать с <input type="date" name="start"></label>
+        <label>Закончить к <input type="date" name="end"></label>
+      </div>
+      <div class="row">
+        <label>В месяц, от <input type="number" name="min" min="0" max="31" inputmode="numeric"></label>
+        <label>до <input type="number" name="max" min="1" max="31" inputmode="numeric"></label>
+        <label>Время с <input type="time" name="tFrom" step="300"></label>
+        <label>до <input type="time" name="tTo" step="300"></label>
+      </div>
+      <div class="hint" id="planHint"></div>
+      <div class="row btns">
+        <button class="btn primary big" id="rollBtn" type="button">🎲 Случайный план</button>
+        <button class="btn" id="icsBtn" type="button">В Календарь (.ics)</button>
+        <button class="btn" id="copyBtn" type="button">Скопировать список</button>
+        <button class="btn" id="planClear" type="button">Сбросить план</button>
+      </div>
+    </form>
+    <div id="planWarn"></div>
+    <div id="planList"></div>
+  </section>
+</main>
+
+<div class="selbar" id="selbar" hidden>
+  <span id="selCount">Выбрано: 0</span>
+  <button class="btn" data-act="merge">Объединить в подборку</button>
+  <button class="btn" data-act="split">Сделать отдельными</button>
+  <button class="btn" data-act="print">🖨</button>
+  <button class="btn" data-act="post">📣</button>
+  <button class="btn danger" data-act="del">Удалить</button>
+  <button class="btn primary" data-act="done">Готово</button>
+</div>
+
+<div class="viewer" id="viewer" hidden>
+  <button class="vclose" id="vClose">✕</button>
+  <button class="vnav prev" id="vPrev">‹</button>
+  <img id="vImg" alt="">
+  <button class="vnav next" id="vNext">›</button>
+  <div class="vpanel">
+    <div class="vinfo" id="vInfo"></div>
+    <div class="vbtns">
+      <button class="tog" id="vPrint">🖨 На печать</button>
+      <span class="copies" id="vCopies"><button data-d="-1">−</button><b>1</b><button data-d="1">+</button> шт.</span>
+      <button class="tog" id="vPost">📣 В канал</button>
+      <button class="btn" id="vSplit">Отделить от подборки</button>
+      <button class="btn" id="vShare">Поделиться</button>
+      <button class="btn danger" id="vDel">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="settings" hidden>
+  <div class="card">
+    <h2>Настройки</h2>
+    <label>Фото, снятые в пределах <input type="number" id="sWin" min="1" max="365"> дней, — одна подборка</label>
+    <label>Дата для группировки
+      <select id="sBy">
+        <option value="shot">дата съёмки (из фото), иначе дата файла</option>
+        <option value="file">дата файла</option>
+      </select>
+    </label>
+    <p class="hint">Новые фото сами попадают в подходящую подборку. Подборки, которые вы меняли вручную, не трогаются.</p>
+    <div class="row btns">
+      <button class="btn" id="sRegroup">Пересобрать все подборки заново</button>
+      <button class="btn danger" id="sWipe">Удалить все фото</button>
+      <div class="sp"></div>
+      <button class="btn primary" id="sClose">Готово</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="unitSheet" hidden>
+  <div class="card wide">
+    <div class="row"><h2 id="uTitle"></h2><div class="sp"></div><button class="btn" id="uShare">Поделиться</button><button class="btn primary" id="uClose">Закрыть</button></div>
+    <div class="hint" id="uInfo"></div>
+    <div class="grid" id="uGrid"></div>
+  </div>
+</div>
+
+<div class="busy" id="busy" hidden><div class="card"><div id="busyText">Загрузка…</div><progress id="busyBar" max="1" value="0"></progress></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="lib/capacitor.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
