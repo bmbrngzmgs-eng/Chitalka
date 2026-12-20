@@ -88,16 +88,40 @@ const MON_PREP = ['январе', 'феврале', 'марте', 'апреле'
 const nPosts = n => `${n} ${plural(n, 'публикация', 'публикации', 'публикаций')}`;
 
 /* ---------- Дата съёмки из EXIF (JPEG и HEIC) ---------- */
-async function exifDate(file) {
+const isTiffAt = (b, i) => (b[i] === 0x49 && b[i + 1] === 0x49 && b[i + 2] === 0x2A && b[i + 3] === 0) ||
+  (b[i] === 0x4D && b[i + 1] === 0x4D && b[i + 2] === 0 && b[i + 3] === 0x2A);
+/* Дата съёмки и поворот: ищем блок EXIF (JPEG, HEIC, AVIF…) или TIFF-заголовок (RAW). */
+async function readMeta(file) {
+  const out = { date: null, orient: 1 };
   try {
-    const buf = new Uint8Array(await file.slice(0, 1024 * 1024).arrayBuffer());
-    for (let i = 0; i < buf.length - 14; i++) {
-      if (buf[i] !== 0x45 || buf[i + 1] !== 0x78 || buf[i + 2] !== 0x69 || buf[i + 3] !== 0x66 || buf[i + 4] !== 0 || buf[i + 5] !== 0) continue;
-      const d = readTiffDate(buf, i + 6);
-      if (d) return d;
+    const b = new Uint8Array(await file.slice(0, 2 * 1024 * 1024).arrayBuffer());
+    const heads = [];
+    if (isTiffAt(b, 0)) heads.push(0);
+    for (let i = 0; i < b.length - 14 && heads.length < 6; i++) {
+      if (b[i] === 0x45 && b[i + 1] === 0x78 && b[i + 2] === 0x69 && b[i + 3] === 0x66 && b[i + 4] === 0 && b[i + 5] === 0 && isTiffAt(b, i + 6)) heads.push(i + 6);
     }
-  } catch (e) { /* нет EXIF */ }
-  return null;
+    if (!heads.length) for (let i = 1; i < b.length - 8 && heads.length < 4; i++) if (isTiffAt(b, i)) heads.push(i);
+    for (const t of heads) {
+      if (out.orient === 1) out.orient = tiffOrientation(b, t) || 1;
+      if (!out.date) out.date = readTiffDate(b, t);
+      if (out.date && out.orient !== 1) break;
+    }
+  } catch (e) { /* без метаданных */ }
+  return out;
+}
+function tiffOrientation(b, t) {
+  const le = b[t] === 0x49;
+  const u16 = o => le ? b[o] | b[o + 1] << 8 : b[o] << 8 | b[o + 1];
+  const u32 = o => le ? (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0 : (b[o] << 24 | b[o + 1] << 16 | b[o + 2] << 8 | b[o + 3]) >>> 0;
+  const base = t + u32(t + 4);
+  if (base + 2 > b.length) return 0;
+  const n = u16(base);
+  for (let k = 0; k < n && k < 400; k++) {
+    const e = base + 2 + k * 12;
+    if (e + 12 > b.length) break;
+    if (u16(e) === 0x0112) { const v = u16(e + 8); return v >= 1 && v <= 8 ? v : 0; }
+  }
+  return 0;
 }
 function readTiffDate(b, t) {
   const le = b[t] === 0x49 && b[t + 1] === 0x49;
@@ -135,20 +159,92 @@ function readTiffDate(b, t) {
 }
 
 /* ---------- Миниатюры и файлы ---------- */
-function loadImg(src) {
-  return new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = bad; im.src = src; });
+const RAW_EXT = /^(dng|cr2|cr3|crw|nef|nrw|arw|srf|sr2|raf|orf|rw2|rwl|pef|ptx|srw|x3f|3fr|fff|iiq|erf|kdc|dcr|mrw|mos|mef|gpr|braw|cap)$/;
+function loadImg(src, ms = 30000) {
+  return new Promise((ok, bad) => {
+    const im = new Image();
+    const tm = setTimeout(() => { im.src = ''; bad(new Error('timeout')); }, ms);
+    im.onload = () => { clearTimeout(tm); im.naturalWidth ? ok(im) : bad(new Error('empty')); };
+    im.onerror = () => { clearTimeout(tm); bad(new Error('decode')); };
+    im.src = src;
+  });
 }
-async function makeThumb(file) {
-  const url = URL.createObjectURL(file);
-  try {
-    const im = await loadImg(url);
-    const S = 420, k = Math.min(1, S / Math.min(im.naturalWidth, im.naturalHeight));
-    const w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k);
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    c.getContext('2d').drawImage(im, 0, 0, w, h);
-    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.8));
-    return { blob, w: im.naturalWidth, h: im.naturalHeight };
-  } finally { URL.revokeObjectURL(url); }
+/* Нарисовать с учётом EXIF-поворота (3 — 180°, 6 — 90° по часовой, 8 — 90° против). */
+function drawScaled(im, maxSide, orient, byShort) {
+  const W = im.naturalWidth, H = im.naturalHeight;
+  const k = Math.min(1, maxSide / (byShort ? Math.min(W, H) : Math.max(W, H)));
+  const w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k));
+  const rot = orient === 6 || orient === 8;
+  const c = document.createElement('canvas'); c.width = rot ? h : w; c.height = rot ? w : h;
+  const g = c.getContext('2d');
+  if (orient === 3) { g.translate(w, h); g.rotate(Math.PI); }
+  else if (orient === 6) { g.translate(h, 0); g.rotate(Math.PI / 2); }
+  else if (orient === 8) { g.translate(0, w); g.rotate(-Math.PI / 2); }
+  g.drawImage(im, 0, 0, w, h);
+  return c;
+}
+const toJpeg = (c, q) => new Promise(r => c.toBlob(r, 'image/jpeg', q));
+
+/* В RAW (и многих TIFF) лежит готовое JPEG-превью. Находим самое крупное
+   обычное (baseline/progressive) JPEG внутри файла и вырезаем его целиком. */
+async function embeddedJpeg(file) {
+  const b = new Uint8Array(await file.arrayBuffer());
+  let best = null;
+  for (let i = 0; i < b.length - 4; i++) {
+    if (b[i] !== 0xFF || b[i + 1] !== 0xD8 || b[i + 2] !== 0xFF) continue;
+    let pos = i + 2, w = 0, h = 0, exifOrient = false, steps = 0;
+    while (pos + 4 < b.length && steps++ < 300) {
+      if (b[pos] !== 0xFF) break;
+      const m = b[pos + 1];
+      if (m === 0xFF) { pos++; continue; }
+      if (m === 0xD8 || (m >= 0xD0 && m <= 0xD7) || m === 0x01) { pos += 2; continue; }
+      const len = b[pos + 2] << 8 | b[pos + 3];
+      if (m === 0xE1 && b[pos + 4] === 0x45 && b[pos + 5] === 0x78) exifOrient = true;
+      if (m === 0xC0 || m === 0xC1 || m === 0xC2) { h = b[pos + 5] << 8 | b[pos + 6]; w = b[pos + 7] << 8 | b[pos + 8]; }
+      else if (m >= 0xC3 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) break; // lossless — сами RAW-данные
+      if (m === 0xDA) {
+        if (!w) break;
+        let e = pos + 2 + len;
+        while (e < b.length - 1 && !(b[e] === 0xFF && b[e + 1] === 0xD9)) e++;
+        if (!best || w * h > best.w * best.h) best = { start: i, end: Math.min(b.length, e + 2), w, h, exifOrient };
+        break;
+      }
+      pos += 2 + len;
+    }
+  }
+  if (!best || best.w * best.h < 120 * 90) return null;
+  return { blob: new Blob([b.subarray(best.start, best.end)], { type: 'image/jpeg' }), hasExif: best.exifOrient };
+}
+function placeholder(label) {
+  const c = document.createElement('canvas'); c.width = c.height = 420;
+  const g = c.getContext('2d');
+  g.fillStyle = '#D9D2C4'; g.fillRect(0, 0, 420, 420);
+  g.fillStyle = '#6E675C'; g.font = '600 64px -apple-system, system-ui, sans-serif'; g.textAlign = 'center';
+  g.fillText(label, 210, 230);
+  return c;
+}
+/* Возвращает миниатюру, а для форматов, которые браузер не показывает (RAW), — ещё и
+   крупное превью для просмотра. Никогда не бросает: в худшем случае — заглушка. */
+async function makeThumb(file, meta) {
+  const ext = extOf(file);
+  const tryDecode = async (blob, orient) => {
+    const url = URL.createObjectURL(blob);
+    try { const im = await loadImg(url); return { im, orient }; } finally { setTimeout(() => URL.revokeObjectURL(url), 0); }
+  };
+  let src = null, view = false;
+  if (!RAW_EXT.test(ext)) { try { src = await tryDecode(file, 1); } catch (e) { /* попробуем превью */ } }
+  if (!src) {
+    try {
+      const pv = await embeddedJpeg(file);
+      if (pv) { src = await tryDecode(pv.blob, pv.hasExif ? 1 : meta.orient); view = true; }
+    } catch (e) { /* нет превью */ }
+  }
+  if (!src && RAW_EXT.test(ext)) { try { src = await tryDecode(file, 1); } catch (e) { /* система тоже не умеет */ } }
+  if (!src) return { blob: await toJpeg(placeholder(ext.toUpperCase()), 0.8), w: 0, h: 0, view: null, broken: true };
+  const thumb = await toJpeg(drawScaled(src.im, 420, src.orient, true), 0.8);
+  const big = view ? await toJpeg(drawScaled(src.im, 2560, src.orient, false), 0.88) : null;
+  const rot = src.orient === 6 || src.orient === 8;
+  return { blob: thumb, w: rot ? src.im.naturalHeight : src.im.naturalWidth, h: rot ? src.im.naturalWidth : src.im.naturalHeight, view: big };
 }
 function blobToB64(blob) {
   return new Promise((ok, bad) => {
@@ -161,12 +257,19 @@ function blobToB64(blob) {
 function extOf(file) {
   const m = /\.([a-z0-9]{2,5})$/i.exec(file.name || '');
   if (m) return m[1].toLowerCase();
+  if (/dng/.test(file.type)) return 'dng';
   return ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/heic': 'heic', 'image/heif': 'heif', 'image/webp': 'webp', 'image/gif': 'gif' })[file.type] || 'jpg';
 }
 async function storeOriginal(p, file) {
   if (NATIVE) {
     p.path = `photos/${p.id}.${extOf(file)}`;
-    await Filesystem.writeFile({ path: p.path, data: await blobToB64(file), directory: 'DOCUMENTS', recursive: true });
+    const CH = 3 * 1024 * 1024;
+    for (let off = 0; off < file.size || off === 0; off += CH) {
+      const data = await blobToB64(file.slice(off, off + CH));
+      if (off === 0) await Filesystem.writeFile({ path: p.path, data, directory: 'DOCUMENTS', recursive: true });
+      else await Filesystem.appendFile({ path: p.path, data, directory: 'DOCUMENTS' });
+      if (file.size === 0) break;
+    }
   } else {
     await tx('blobs', 'readwrite', t => t.objectStore('blobs').put(file, 'o:' + p.id));
   }
@@ -176,7 +279,7 @@ async function removeOriginals(list) {
     if (NATIVE && p.path) { try { await Filesystem.deleteFile({ path: p.path, directory: 'DOCUMENTS' }); } catch (e) { /* уже нет */ } }
   }
   await tx(['blobs', 'photos'], 'readwrite', t => list.forEach(p => {
-    t.objectStore('blobs').delete('o:' + p.id); t.objectStore('blobs').delete('t:' + p.id); t.objectStore('photos').delete(p.id);
+    t.objectStore('blobs').delete('o:' + p.id); t.objectStore('blobs').delete('t:' + p.id); t.objectStore('blobs').delete('v:' + p.id); t.objectStore('photos').delete(p.id);
   }));
 }
 const thumbUrls = new Map();
@@ -188,6 +291,8 @@ async function thumbUrl(id) {
   return u;
 }
 async function originalUrl(p) {
+  if (p.view) { const v = await blobGet('v:' + p.id); if (v) return URL.createObjectURL(v); }
+  if (p.broken) return thumbUrl(p.id);
   if (NATIVE && p.path) return Cap.Capacitor.convertFileSrc(docsBase + p.path);
   const b = await blobGet('o:' + p.id);
   return b ? URL.createObjectURL(b) : await thumbUrl(p.id);
@@ -251,7 +356,7 @@ function unitByKey(key) {
   return { key, group: null, photos: [p], date: p.date };
 }
 function unitTitle(u) {
-  if (!u.group) return 'Фото';
+  if (!u.group) return u.photos[0].title ? `«${u.photos[0].title}»` : 'Фото';
   return u.group.name ? `«${u.group.name}»` : 'Подборка';
 }
 
@@ -314,7 +419,7 @@ async function cleanupGroups() {
     const n = cnt.get(g.id) || 0;
     if (n < 2) {
       drop.push(g.id);
-      for (const p of photos.values()) if (p.groupId === g.id) { p.groupId = null; p.loose = false; fix.push(p); }
+      for (const p of photos.values()) if (p.groupId === g.id) { p.groupId = null; p.loose = false; if (g.name && !p.title) p.title = g.name; fix.push(p); }
     }
   }
   for (const p of photos.values()) if (p.groupId && !groups.has(p.groupId)) { p.groupId = null; fix.push(p); }
@@ -325,29 +430,36 @@ async function cleanupGroups() {
 
 /* ---------- Импорт ---------- */
 async function importFiles(files) {
-  files = [...files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp|gif)$/i.test(f.name));
+  const skipped = [...files].filter(f => /^(video|audio)\//.test(f.type));
+  files = [...files].filter(f => !/^(video|audio)\//.test(f.type));
   if (!files.length) return;
   const known = new Set([...photos.values()].map(p => `${p.size}|${p.shot || p.file}`));
-  const added = []; let dup = 0, fail = 0;
+  const added = [], failed = [], broken = []; let dup = 0, raws = 0;
   busy(true, 'Добавляю фото…', 0);
   for (let i = 0; i < files.length; i++) {
     const f = files[i];
     busy(true, `Добавляю фото ${i + 1} из ${files.length}`, i / files.length);
     try {
-      const shot = await exifDate(f);
+      const meta = await readMeta(f);
+      const shot = meta.date;
       const file = f.lastModified || Date.now();
       if (known.has(`${f.size}|${shot || file}`)) { dup++; continue; }
-      const th = await makeThumb(f);
+      const th = await makeThumb(f, meta);
       const p = {
         id: uid(), name: f.name, size: f.size, type: f.type, shot, file, added: Date.now(),
         date: settings.groupBy === 'shot' && shot ? shot : file,
-        w: th.w, h: th.h, groupId: null, loose: true, print: false, copies: 1, post: false, path: ''
+        w: th.w, h: th.h, raw: RAW_EXT.test(extOf(f)), view: !!th.view, broken: !!th.broken, title: '', groupId: null, loose: true, print: false, copies: 1, post: false, path: ''
       };
       await storeOriginal(p, f);
-      await tx('blobs', 'readwrite', t => t.objectStore('blobs').put(th.blob, 't:' + p.id));
+      await tx('blobs', 'readwrite', t => {
+        t.objectStore('blobs').put(th.blob, 't:' + p.id);
+        if (th.view) t.objectStore('blobs').put(th.view, 'v:' + p.id);
+      });
+      if (p.raw) raws++;
+      if (p.broken) broken.push(f.name);
       photos.set(p.id, p); added.push(p);
       known.add(`${f.size}|${shot || file}`);
-    } catch (e) { console.error(e); fail++; }
+    } catch (e) { console.error(e); failed.push(`${f.name || 'без имени'} — ${e && e.message || e}`); }
   }
   busy(true, 'Собираю подборки…', 1);
   const { newGroups, touched } = autoGroup(added);
@@ -359,8 +471,13 @@ async function importFiles(files) {
   const msg = [`Добавлено: ${added.length}`];
   if (newGroups.length) msg.push(`новых подборок: ${newGroups.length}`);
   if (dup) msg.push(`уже были: ${dup}`);
-  if (fail) msg.push(`не открылись: ${fail}`);
+  if (raws) msg.push(`из них RAW: ${raws}`);
   toast(msg.join(' · '));
+  const notes = [];
+  if (failed.length) notes.push(`Не удалось добавить (${failed.length}):\n` + failed.slice(0, 20).join('\n'));
+  if (broken.length) notes.push(`Добавлены без картинки — формат не показывается, но файл сохранён и уйдёт в «Поделиться» (${broken.length}):\n` + broken.slice(0, 20).join('\n'));
+  if (skipped.length) notes.push(`Пропущены видео: ${skipped.length}`);
+  if (notes.length) setTimeout(() => alert(notes.join('\n\n')), 300);
 }
 
 /* ---------- Отрисовка ---------- */
@@ -370,14 +487,16 @@ function observe(root) {
     for (const e of ents) {
       if (!e.isIntersecting) continue;
       const img = e.target; io.unobserve(img);
-      thumbUrl(img.dataset.id).then(u => { if (u) { img.onload = () => img.classList.add('ld'); img.src = u; } });
+      thumbUrl(img.dataset.id).then(u => { if (u) { img.onload = () => requestAnimationFrame(() => img.classList.add('ld')); img.src = u; } });
     }
   }, { rootMargin: '600px' });
   $$('img[data-id]:not([src])', root).forEach(i => io.observe(i));
 }
 function thumbHTML(p, opts = {}) {
   const sel = ui.sel && ui.sel.has(p.id) ? ' sel' : '';
-  return `<div class="ph${sel}" data-pid="${p.id}"><img data-id="${p.id}" alt="">` +
+  const u = thumbUrls.get(p.id);
+  return `<div class="ph${sel}" data-pid="${p.id}">` + (u ? `<img data-id="${p.id}" src="${u}" class="ld" alt="">` : `<img data-id="${p.id}" alt="">`) +
+    (p.raw ? '<span class="raw">RAW</span>' : '') +
     (opts.marks === false ? '' :
       `<button class="mk pr${p.print ? ' on' : ''}" data-mk="print" title="На печать">🖨</button>` +
       `<button class="mk po${p.post ? ' on' : ''}" data-mk="post" title="В канал">📣</button>`) +
@@ -402,7 +521,7 @@ function renderLib() {
   const all = allUnits();
   const np = photos.size, ng = all.filter(u => u.group).length;
   const pr = [...photos.values()].filter(p => p.print).length, po = [...photos.values()].filter(p => p.post).length;
-  $('#stats').textContent = np ? `${nPhotos(np)} · подборок: ${ng} · отдельных фото: ${all.length - ng} · 🖨 ${pr} · 📣 ${po}` : '';
+  $('#stats').textContent = np ? `${nPhotos(np)} · подборок: ${all.length} (из одного фото: ${all.length - ng}) · 🖨 ${pr} · 📣 ${po}` : '';
   if (!np) {
     list.innerHTML = `<div class="empty"><b>Здесь будут ваши фото</b>Нажмите «+ Добавить фото» и выберите снимки из Фото.<br>
       Снятые в пределах ${settings.windowDays} дней сами соберутся в подборки.</div>`;
@@ -418,8 +537,9 @@ function renderLib() {
   let html = '', loose = [];
   const flush = () => {
     if (!loose.length) return;
-    html += `<div class="unit loose"><div class="uhead"><span class="name dim">Отдельные фото</span>` +
-      `<span class="meta">${nPhotos(loose.length)}</span></div><div class="grid">${loose.map(p => thumbHTML(p)).join('')}</div></div>`;
+    html += `<div class="singles">${loose.map(p => `<div class="unit one" data-sid="${p.id}">` +
+      `<div class="uhead"><span class="name${p.title ? '' : ' dim'}" data-s="rename">${p.title ? esc(p.title) : 'Без названия ✎'}</span>` +
+      `<span class="meta">${fmtDay.format(new Date(p.date))}</span></div>${thumbHTML(p)}</div>`).join('')}</div>`;
     loose = [];
   };
   for (const u of units) {
@@ -496,7 +616,7 @@ async function mergeSelected() {
   let target = null, best = 0;
   for (const [gid, n] of tally) if (n > best || (n === best && target && groups.get(gid).name && !groups.get(target).name)) { target = gid; best = n; }
   let g = target ? groups.get(target) : null;
-  const name = prompt('Название подборки (можно оставить пустым):', g ? g.name : '');
+  const name = prompt('Название подборки (можно оставить пустым):', g && g.name ? g.name : (ps.find(p => !p.groupId && p.title) || {}).title || '');
   if (name === null) return;
   if (!g) { g = { id: uid(), name: '', auto: false, created: Date.now() }; groups.set(g.id, g); }
   g.name = name.trim(); g.auto = false;
@@ -540,15 +660,25 @@ function viewerList() {
 async function openViewer(id, list) {
   ui.viewerList = list || null;
   ui.viewer = id;
-  $('#viewer').hidden = false;
+  showEl($('#viewer'));
   await showViewer();
 }
 async function showViewer() {
   const p = photos.get(ui.viewer);
   if (!p) return closeViewer();
   const img = $('#vImg');
-  img.src = await thumbUrl(p.id);
-  originalUrl(p).then(u => { if (ui.viewer === p.id && u) img.src = u; });
+  if (img.dataset.pid !== p.id) {
+    img.dataset.pid = p.id;
+    img.classList.add('swap');
+    const th = await thumbUrl(p.id);
+    if (ui.viewer !== p.id) return;
+    img.src = th;
+    requestAnimationFrame(() => { img.style.transform = ''; img.classList.remove('swap'); });
+    originalUrl(p).then(u => {
+      if (ui.viewer !== p.id || !u) return;
+      const pre = new Image(); pre.onload = () => { if (ui.viewer === p.id) img.src = u; }; pre.src = u;
+    });
+  }
   const g = p.groupId && groups.get(p.groupId);
   const list = viewerList(), i = list.indexOf(p.id);
   $('#vInfo').textContent = [fmtWhen.format(new Date(p.date)) + ', ' + fmtTime.format(new Date(p.date)),
@@ -568,7 +698,7 @@ function stepViewer(d) {
   if (i < 0 || j < 0 || j >= list.length) return;
   ui.viewer = list[j]; showViewer();
 }
-function closeViewer() { $('#viewer').hidden = true; ui.viewer = null; ui.viewerList = null; $('#vImg').removeAttribute('src'); }
+function closeViewer() { ui.viewer = null; ui.viewerList = null; hideEl($('#viewer'), () => { if (!ui.viewer) { $('#vImg').removeAttribute('src'); $('#vImg').dataset.pid = ''; } }); }
 
 /* ---------- План публикаций ---------- */
 function eligibleUnits(scope) {
@@ -766,13 +896,20 @@ function openUnit(u, sharePhotos) {
   $('#uInfo').textContent = `${range(u.photos[0].date, u.photos[u.photos.length - 1].date)} · ${nPhotos(sharePhotos.length)} к публикации`;
   $('#uGrid').innerHTML = sharePhotos.map(p => thumbHTML(p, { marks: false })).join('');
   observe($('#uGrid'));
-  sheet.hidden = false;
+  showEl(sheet);
   sheet._photos = sharePhotos; sheet._title = unitTitle(u);
 }
 
 /* ---------- Мелочи интерфейса ---------- */
+function showEl(el) { clearTimeout(el._hideT); el.classList.remove('closing'); el.hidden = false; }
+function hideEl(el, then) {
+  if (el.hidden) return;
+  clearTimeout(el._hideT);
+  el.classList.add('closing');
+  el._hideT = setTimeout(() => { el.hidden = true; el.classList.remove('closing'); if (then) then(); }, 200);
+}
 let toastT;
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200); }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; showEl(t); clearTimeout(toastT); toastT = setTimeout(() => hideEl(t), 3200); }
 function busy(on, text, v) {
   $('#busy').hidden = !on;
   if (text) $('#busyText').textContent = text;
@@ -782,6 +919,7 @@ function setTab(t) {
   ui.tab = t;
   $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   $$('.view').forEach(v => v.classList.toggle('on', v.id === t));
+  const v = $('#' + t); v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter');
   render();
 }
 
@@ -802,6 +940,13 @@ function bind() {
   $('#selBtn').onclick = () => { ui.sel = ui.sel ? null : new Set(); render(); };
 
   $('#libList').onclick = async e => {
+    const sEl = e.target.closest('[data-s]');
+    if (sEl) {
+      const p = photos.get(sEl.closest('[data-sid]').dataset.sid);
+      const n = prompt('Название подборки из одного фото:', p.title || '');
+      if (n !== null) { p.title = n.trim(); await savePhotos([p]); render(); }
+      return;
+    }
     const gEl = e.target.closest('[data-g]');
     if (gEl) {
       const gid = gEl.closest('.unit').dataset.gid, g = groups.get(gid), ps = groupPhotos(gid);
@@ -904,10 +1049,17 @@ function bind() {
     }
   };
   let sx = null;
-  $('#vImg').addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
-  $('#vImg').addEventListener('touchend', e => {
+  const vImg = $('#vImg');
+  vImg.addEventListener('touchstart', e => { sx = e.touches[0].clientX; vImg.classList.add('drag'); }, { passive: true });
+  vImg.addEventListener('touchmove', e => { if (sx != null) vImg.style.transform = `translateX(${(e.touches[0].clientX - sx) * 0.9}px)`; }, { passive: true });
+  vImg.addEventListener('touchend', e => {
+    vImg.classList.remove('drag');
     if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null;
-    if (Math.abs(dx) > 60) stepViewer(dx < 0 ? 1 : -1);
+    const list = viewerList(), i = list.indexOf(ui.viewer), j = i + (dx < 0 ? 1 : -1);
+    if (Math.abs(dx) > 60 && j >= 0 && j < list.length) {
+      vImg.style.transform = `translateX(${dx < 0 ? -40 : 40}px)`;
+      stepViewer(dx < 0 ? 1 : -1);
+    } else vImg.style.transform = '';
   });
   document.addEventListener('keydown', e => {
     if ($('#viewer').hidden) return;
@@ -915,7 +1067,7 @@ function bind() {
   });
 
   // Настройки
-  $('#setBtn').onclick = () => { $('#sWin').value = settings.windowDays; $('#sBy').value = settings.groupBy; $('#settings').hidden = false; };
+  $('#setBtn').onclick = () => { $('#sWin').value = settings.windowDays; $('#sBy').value = settings.groupBy; showEl($('#settings')); };
   $('#sClose').onclick = async () => {
     const w = Math.max(1, Math.min(365, parseInt($('#sWin').value) || 14));
     const by = $('#sBy').value;
@@ -927,7 +1079,7 @@ function bind() {
       photos.forEach(p => { const d = by === 'shot' && p.shot ? p.shot : p.file; if (d !== p.date) { p.date = d; fix.push(p); } });
       if (fix.length) await savePhotos(fix);
     }
-    $('#settings').hidden = true;
+    hideEl($('#settings'));
     render();
     if (changed && photos.size) toast('Новые правила применятся к новым фото. Чтобы применить ко всем — «Пересобрать все подборки».');
   };
@@ -941,7 +1093,7 @@ function bind() {
     all.forEach(p => { p.groupId = null; p.loose = true; p.date = settings.groupBy === 'shot' && p.shot ? p.shot : p.file; });
     const { newGroups } = autoGroup(all);
     await saveGroups(newGroups); await savePhotos(all);
-    $('#settings').hidden = true; ui.shuffleOrder = null; render();
+    hideEl($('#settings')); ui.shuffleOrder = null; render();
     toast(`Подборок: ${newGroups.length}`);
   };
   $('#sWipe').onclick = async () => {
@@ -951,7 +1103,7 @@ function bind() {
     await removeOriginals(all);
     photos.clear(); await dropGroups([...groups.keys()]); groups.clear();
     plan = null; await kvSet('plan', null);
-    busy(false); $('#settings').hidden = true; render();
+    busy(false); hideEl($('#settings')); render();
   };
 
   // План
@@ -985,13 +1137,13 @@ function bind() {
     if (e.target.closest('[data-share]')) shareFiles(list, unitTitle(u));
     else if (e.target.closest('[data-open]')) openUnit(u, list);
   };
-  $('#uClose').onclick = () => { $('#unitSheet').hidden = true; };
+  $('#uClose').onclick = () => { hideEl($('#unitSheet')); };
   $('#uShare').onclick = () => shareFiles($('#unitSheet')._photos, $('#unitSheet')._title);
   $('#uGrid').onclick = e => {
     const ph = e.target.closest('.ph'); if (!ph) return;
     openViewer(ph.dataset.pid, $('#unitSheet')._photos.map(p => p.id));
   };
-  $$('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s && s.id !== 'settings') s.hidden = true; }));
+  $$('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s && s.id !== 'settings') hideEl(s); }));
 }
 
 /* ---------- Старт ---------- */

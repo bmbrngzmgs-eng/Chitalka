@@ -149,3 +149,53 @@ main { flex: 1; overflow: hidden; position: relative; }
   .entry .when, .entry .ttl { width: auto; }
   .entry .strip { order: 9; flex-basis: 100%; }
 }
+
+/* ---------- Одиночные подборки ---------- */
+.singles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.unit.one { margin: 0; padding: 8px; border-radius: 14px; }
+.unit.one .uhead { flex-direction: column; align-items: flex-start; gap: 0; margin: 0 2px 6px; }
+.unit.one .uhead .name { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.unit.one .uhead .meta { font-size: 12px; }
+.ph .raw { position: absolute; top: 6px; left: 6px; background: #000a; color: #fff; border-radius: 6px; font-size: 11px; font-weight: 700; padding: 1px 6px; letter-spacing: .5px; }
+
+/* ---------- Плавность ---------- */
+.unit, .singles { content-visibility: auto; contain-intrinsic-size: auto 260px; }
+.tabs button { transition: background .25s ease, color .25s ease, box-shadow .25s ease; }
+.chips button, .btn, .gbtn, .tog, .done-btn { transition: background .2s ease, color .2s ease, border-color .2s ease, transform .15s ease, opacity .2s ease; }
+.btn:active, .chips button:active, .gbtn:active, .tog:active, .done-btn:active, .mk:active { transform: scale(.94); }
+.ph img { transition: opacity .35s ease, transform .25s cubic-bezier(.2,.8,.2,1); }
+.ph.sel img { transform: scale(.9); }
+.ph::after { transition: opacity .2s ease; }
+.ph .mk { transition: background .2s ease, filter .2s ease, opacity .2s ease, transform .15s ease; }
+.ph .chk { transition: background .2s ease, transform .2s cubic-bezier(.2,.8,.2,1); }
+.ph.sel .chk { transform: scale(1.1); }
+.entry { transition: opacity .3s ease, border-color .3s ease, box-shadow .3s ease; }
+
+@keyframes viewIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(24px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes sink { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(16px) scale(.98); } }
+@keyframes zoomIn { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes zoomOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(.97); } }
+@keyframes barIn { from { opacity: 0; transform: translate(-50%, 20px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+.view.enter { animation: viewIn .28s cubic-bezier(.2,.8,.2,1); }
+.sheet:not([hidden]) { animation: fadeIn .2s ease; }
+.sheet:not([hidden]) .card { animation: rise .3s cubic-bezier(.2,.8,.2,1); }
+.sheet.closing { animation: fadeOut .2s ease forwards; }
+.sheet.closing .card { animation: sink .2s ease forwards; }
+.viewer:not([hidden]) { animation: zoomIn .25s cubic-bezier(.2,.8,.2,1); }
+.viewer.closing { animation: zoomOut .2s ease forwards; }
+.viewer img { transition: opacity .22s ease, transform .3s cubic-bezier(.2,.8,.2,1); will-change: transform; }
+.viewer img.swap { opacity: 0; }
+.viewer img.drag { transition: none; }
+.selbar:not([hidden]) { animation: barIn .28s cubic-bezier(.2,.8,.2,1); }
+.toast:not([hidden]) { animation: barIn .25s cubic-bezier(.2,.8,.2,1); }
+.toast.closing { animation: fadeOut .2s ease forwards; }
+.busy:not([hidden]) { animation: fadeIn .2s ease; }
+.busy progress { transition: all .2s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
