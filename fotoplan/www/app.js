@@ -682,7 +682,7 @@ async function showViewer() {
   const g = p.groupId && groups.get(p.groupId);
   const list = viewerList(), i = list.indexOf(p.id);
   $('#vInfo').textContent = [fmtWhen.format(new Date(p.date)) + ', ' + fmtTime.format(new Date(p.date)),
-    g ? (g.name ? `подборка «${g.name}»` : 'в подборке') : 'отдельное фото',
+    g ? (g.name ? `подборка «${g.name}»` : 'в подборке') : (p.title ? `«${p.title}», подборка из одного фото` : 'подборка из одного фото'),
     list.length > 1 ? `${i + 1} из ${list.length}` : ''].filter(Boolean).join(' · ');
   $('#vPrint').classList.toggle('on', p.print);
   $('#vPost').classList.toggle('on', p.post);
