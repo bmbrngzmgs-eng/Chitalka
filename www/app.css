@@ -275,7 +275,7 @@ nav.tabs button[aria-current=page]{color:var(--acc);font-weight:700}
 .front .ft b.brk,.bigcover .ft b.brk{overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto}
 .front .ft span::before,.bigcover .ft span::before{content:"";display:block;width:26px;height:2px;border-radius:1px;background:currentColor;opacity:.4;margin:2px 0 9px}
 .front .ft span,.bigcover .ft span{letter-spacing:.2px}
-.artbtn{width:56px;height:40px;border-radius:8px;overflow:hidden;flex:none;box-shadow:inset 0 0 0 1px rgba(30,34,48,.15)}.artbtn svg{width:100%;height:100%;display:block}
+.artbtn{position:relative;width:56px;height:40px;border-radius:8px;overflow:hidden;flex:none;box-shadow:inset 0 0 0 1px rgba(30,34,48,.15)}.artbtn svg{width:100%;height:100%;display:block}
 .pgrid{display:flex;flex-direction:column;gap:14px}
 .vp.spread::after{content:"";position:absolute;top:14px;bottom:4px;left:50%;width:44px;margin-left:-22px;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(0,0,0,.07) 45%,rgba(0,0,0,.12) 50%,rgba(0,0,0,.07) 55%,transparent)}
 @media(hover:none){.qc:hover{transform:none}}
@@ -903,3 +903,108 @@ nav.tabs button:active svg{transform:scale(.86)}
 .r3t{position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:2}
 .retro .nbody{background-image:var(--r3wood);background-size:128px 64px;image-rendering:pixelated}
 .retro .ntop{background-image:var(--r3wood);background-size:128px 64px;image-rendering:pixelated}
+/* r9: сюжетные обложки — медальон из макета, кадры сменяют друг друга */
+.art.cov,.front .art.cov,.bigcover .art.cov,.bigcover.sm .art.cov,.mini .art.cov,.selcard .cv .art.cov,.cl .mc .art.cov,.covask .mc .art.cov{position:absolute;left:50%;top:6.5%;height:52%;width:auto;max-width:86%;aspect-ratio:1/1;transform:translateX(-50%);pointer-events:none;display:block}
+.art.cov svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;display:block}
+@keyframes cvIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+@keyframes cvOff{to{visibility:hidden}}
+.covask{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:var(--panel);border:1px solid var(--line);width:100%;max-width:520px;align-self:center}
+.covask .mc{position:relative;width:34px;height:50px;border-radius:2px 5px 5px 2px;overflow:hidden;flex:none;box-shadow:inset 3px 0 0 rgba(30,34,48,.14)}
+.covask b{flex:1 1 auto;font-size:13px;line-height:17px;font-weight:700}
+.covask .btn{flex:none}
+
+/* r9: название на корешке в две строки, если не входит даже мелким шрифтом */
+.st.two{white-space:normal;line-height:1.08;text-overflow:clip;text-align:center}
+.lb span.two,.nb span.two{white-space:normal;line-height:1.06;text-overflow:clip;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.lb.full .mk,.nb.full .mk,.lb.full .rib,.nb.full .rib{display:none}
+.lb.full span,.nb.full span{max-width:calc(100% - 6px)}
+
+/* r9: читалка — подпись снизу в одну строку (иначе высота страницы менялась и текст прыгал) */
+.rnav{height:44px}
+#rlabel{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ползунок по книге */
+.rseek{position:relative;padding:9px 0 8px;margin:-6px 0 -5px;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;outline:none}
+.rseek .rtrack{position:relative;transition:height .15s}
+.rseek .rtrack i{position:relative}
+.rseek .rtrack i::after{content:"";position:absolute;right:-5px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#A9CBEA;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.rseek.on .rtrack{height:5px}.rseek.on .rtrack i{transition:none}.rseek.on .rtrack i::after{transform:scale(1.5)}
+.rtip{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:2px;padding:6px 10px;border-radius:10px;background:var(--chip,#2A3048);color:inherit;font:700 12px/16px var(--tx);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.rseek.on .rtip{opacity:1}
+.rseek:focus-visible .rtrack{box-shadow:0 0 0 2px rgba(169,203,234,.5)}
+/* скрыть интерфейс при чтении: касание середины страницы */
+.reader .rh,.reader .rf{transition:opacity .28s ease}
+.reader.bare .rh,.reader.bare .rf{opacity:0;pointer-events:none}
+/* главы подряд: у всех глав окна одинаковые поля, чтобы смена текущей ничего не двигала */
+.vp.scroll.cont .flow,.vp.scroll.cont .fpv{padding:10px 0}
+.vp.scroll.cont .cw[data-c="0"]{padding-top:26px}
+.vp.scroll.cont .cw[data-z]{padding-bottom:24px}
+
+/* r9: книгу можно крутить пальцем */
+.flipbtn{touch-action:none;cursor:grab}.flipbtn.grab{cursor:grabbing}
+
+/* r9: лес на отдельном экране */
+.bh-sp{width:44px;height:44px;flex:none}
+.fscr{padding:10px 0 28px}
+.fpan{position:relative;margin:6px 0 0;overflow:hidden;background:linear-gradient(180deg,#8FC0E6,#CFE6F3)}
+.fpan.eve{background:linear-gradient(180deg,#5E5F9E,#E9A88E 85%)}
+.fpan.night{background:linear-gradient(180deg,#151A33,#2B3560)}
+.fsky{position:absolute;inset:0;pointer-events:none}
+.fsky svg{position:absolute;left:0;bottom:0;will-change:transform}
+.fsky .sun{position:absolute;right:18%;top:26px;width:30px;height:30px;border-radius:50%;background:#FFE6A0;box-shadow:0 0 30px 8px rgba(255,230,160,.55);z-index:0}
+.fpan.eve .sun{top:42%;background:#FFC98A}
+.fpan.night .sun{background:#F2EFE8;box-shadow:0 0 18px 3px rgba(242,239,232,.25),-6px -4px 0 0 #2A3358 inset}
+.fsky .cl1,.fsky .cl2{position:absolute;height:14px;border-radius:14px;background:rgba(255,255,255,.75);animation:drift 50s linear infinite}
+.fsky .cl1{width:60px;top:30px;left:8%}.fsky .cl2{width:40px;top:66px;left:52%;animation-duration:70s;opacity:.7}
+.fpan.night .cl1,.fpan.night .cl2{display:none}
+.fscroll{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}
+.fscroll::-webkit-scrollbar{display:none}
+.fscroll .land{display:block}
+.fpan.eve .land{filter:brightness(.85) saturate(.9)}
+.fpan.night .land{filter:brightness(.55) saturate(.75)}
+.land .tr{cursor:pointer}
+.land .tr.on{filter:drop-shadow(0 0 5px rgba(255,248,220,.95))}
+.land .ysign text{font:700 9px var(--hd);fill:#3A2A1C}
+.fscr .tcard{margin:16px 18px 0}
+.fempty{margin:18px 24px 0;text-align:center;color:var(--muted);font-size:14px}
+.fscr .flegend{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 12px;margin:18px 18px 0;justify-content:stretch}
+.fscr .flegend span{display:grid;grid-template-columns:24px 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;opacity:.38}
+.fscr .flegend span.on{opacity:1}
+.fscr .flegend svg{grid-row:1/3}
+.fscr .flegend b{font:700 13px/16px var(--tx);color:var(--ink)}
+.fscr .flegend small{font:500 11px/14px var(--tx);color:var(--muted)}
+@media (min-width:700px){.fscr .tcard,.fscr .flegend{max-width:720px;margin-left:auto;margin-right:auto}}
+
+/* r9: low-poly — мебель и предметы собраны из граней, свет сверху слева */
+.ntop{background:var(--lp-ntop) 0 0/100% 100%;border-radius:2px;box-shadow:0 3px 4px rgba(0,0,0,.35)}
+.nbody{background:var(--lp-nbody) 0 0/100% 100%;border-radius:0 0 3px 3px}
+.drawer{background:var(--lp-drawer) 0 0/100% 100% padding-box;border:3px solid;border-color:#A06F4B #5A371F #47291A #8C5E3E;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.28)}
+.knob{border-radius:0;background:linear-gradient(180deg,#FBE7AE 0 40%,#E2BD68 40% 72%,#A9803A 72%);clip-path:polygon(18% 0,82% 0,100% 50%,82% 100%,18% 100%,0 50%);box-shadow:none}
+.legs i{background:linear-gradient(90deg,#6E4429 0 50%,#4A2C18 50%);border-radius:0}
+.board{background:var(--lp-board) 0 0/140px 100% repeat-x;border-radius:2px;box-shadow:0 8px 14px rgba(0,0,0,.35)}
+.sb{background:var(--lp-sill) 0 0/120px 100% repeat-x;border-radius:2px;box-shadow:0 8px 14px rgba(0,0,0,.35)}
+.floor{background:var(--lp-floor) 0 0/128px 100% repeat-x;box-shadow:none}
+.radi{opacity:.6;border-radius:2px 2px 0 0;box-shadow:none;background:linear-gradient(180deg,#E4DFD5 0 3px,#A8A296 3px 4px,transparent 4px),repeating-linear-gradient(90deg,#D9D4C9 0 2.5px,#BDB7AC 2.5px 5.5px,#9A958B 5.5px 7px,#6F6B63 7px 9px)}
+.bookend{border-radius:2px 2px 0 0;background:linear-gradient(180deg,#E4DAF8 0 5px,transparent 5px),linear-gradient(118deg,#D3C5F4 0 40%,#C2B0EC 40% 70%,#A994DA 70%)}
+.win{border-color:#4C557C #323A58 transparent #424A6C}
+.win .sun::before{content:"";position:absolute;inset:-1px;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);background:conic-gradient(from -22.5deg,#FFF3C9 0 45deg,#FFE9A8 45deg 90deg,#FFDF8C 90deg 135deg,#F7D27A 135deg 180deg,#F2C96C 180deg 225deg,#F7D27A 225deg 270deg,#FFE9A8 270deg 315deg,#FFF6D6 315deg)}
+.win.eve .sun::before{filter:hue-rotate(-18deg) saturate(1.25)}
+.win.night .sun::before{display:none}
+.win .cl1,.win .cl2{height:13px;border-radius:0;background:linear-gradient(180deg,rgba(255,255,255,.92) 0 55%,rgba(222,230,240,.85) 55%);clip-path:polygon(0 100%,10% 50%,26% 30%,40% 42%,56% 0,74% 22%,88% 48%,100% 100%)}
+.win.night .cl1,.win.night .cl2{clip-path:none}
+.kstack i{border-radius:2px;background:linear-gradient(135deg,#D7B27C 0 46%,#C29A64 46%)}
+.kstack i:nth-child(2){background:linear-gradient(135deg,#CFA874 0 46%,#B98F58 46%)}.kstack i:nth-child(3){background:linear-gradient(135deg,#DDB984 0 46%,#C9A26E 46%)}
+.ttag2{border-radius:1px;background:linear-gradient(160deg,#F8F1E4 0 55%,#EADFCB 55%)}
+/* шоппер: ткань из граней, складки по бокам, ручки нашиты сверху */
+.tface{border-radius:4px 4px 10px 10px;background:repeating-linear-gradient(0deg,rgba(120,96,60,.05) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(120,96,60,.045) 0 1px,transparent 1px 3px),var(--lp-tote) 0 0/100% 100%;
+  box-shadow:inset 0 0 0 1px rgba(120,96,60,.2),0 16px 30px rgba(0,0,0,.4)}
+.tface.bk{background:repeating-linear-gradient(0deg,rgba(120,96,60,.05) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(120,96,60,.045) 0 1px,transparent 1px 3px),var(--lp-toteb) 0 0/100% 100%}
+.tface::before{border-radius:3px 3px 8px 8px;top:24px}
+.tface::after{content:"";position:absolute;left:0;right:0;top:0;height:17px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,rgba(255,255,255,.24) 0 52%,rgba(120,96,60,.13) 52%);border-bottom:1.5px dashed rgba(120,96,60,.3);pointer-events:none}
+.strap{border:0;border-radius:0;box-shadow:none;width:92px;height:64px;z-index:2;pointer-events:none}
+.strap::after{display:none}
+.strap svg{display:block;width:100%;height:100%}
+@media(min-width:700px){.strap{width:132px}}
+.mtote{position:absolute;right:0;bottom:0;width:40px;height:46px;padding:0 3px 0 5px;line-height:0;z-index:2;display:flex;align-items:flex-end;transform:rotate(-5deg);transform-origin:50% 100%;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+.mtote svg{width:32px;height:38px;display:block;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
+.mtote:active{transform:rotate(-1deg) scale(1.1)}
+@media(min-width:700px){.mtote{right:14px;width:50px;height:54px}.mtote svg{width:40px;height:48px}}

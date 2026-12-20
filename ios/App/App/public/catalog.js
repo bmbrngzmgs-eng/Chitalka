@@ -193,7 +193,7 @@ window.CATALOG = (() => {
   const cols = [
     { k: 'ru', t: 'Русская классика', s: 'Метели, дуэли и вечные вопросы. Все пятнадцать текстов уже внутри', c: '#A8473A', e: 'feather',
       w: ['belkin', 'pikovaya', 'viy', 'starosvet', 'kd', 'dub', 'mertvye', 'bl', 'gnezdo', 'ss', 'od', 'pn', 'vv', 'ak', 'chekhov'] },
-    { k: 'uk', t: 'Украинская классика', s: 'Конотопские ведьмы, казацкие рады и лесные мавки — по-русски', c: '#2F5C8A', e: 'sunflower',
+    { k: 'uk', t: 'Украинская классика', s: 'Конотопские ведьмы, казацкие рады и лесные мавки', c: '#2F5C8A', e: 'sunflower',
       w: ['eneida', 'natalka', 'konotop', 'kobzar', 'rada', 'instytutka', 'kaydash', 'voly', 'berkut', 'zemlia', 'lisova', 'tini'] },
     { k: 'es', t: 'Испанская классика', s: 'Рыцари, ветряные мельницы и роковые страсти — от Сервантеса до Лорки', c: '#B07A1E', e: 'mill',
       w: ['lazarillo', 'quijote', 'novelas', 'perro', 'burlador', 'suenio', 'sombrero', 'perfecta', 'marianela', 'regenta', 'niebla', 'bodas'] },
