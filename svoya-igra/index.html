@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Своя игра: панель ведущего</title>
+<meta name="claude:search" content="Панель ведущего для викторины «Своя игра» (аналог Jeopardy). Ведущий добавляет игроков с фото или рисованными аватарками, выбирает стоимость вопроса и начисляет или снимает очки, есть финал со ставками, отмена и экран для зрителей. Ярко-синяя студия, белые тумбы игроков, жёлтые номиналы.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light;--blue:#2433dc;--tile:#1a27bd;--deep:#111a86;--ink:#10174f;--yel:#ffdc1f;--red:#d4202f;--soft:#e9ebff;
+--num:Unbounded,"Arial Black",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{height:100%}
+body{margin:0;min-height:100%;display:flex;flex-direction:column;background:var(--blue);color:#fff;font:16px/1.45 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{border:0;min-height:44px;border-radius:10px;cursor:pointer;background:none;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+input[type=number]{appearance:textfield;-moz-appearance:textfield}
+input::-webkit-inner-spin-button{display:none}
+svg{display:block}
+
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:14px max(3vw,16px) 10px}
+h1{margin:0 auto 0 0;font:800 clamp(22px,3vw,32px)/1.05 var(--num)}
+header button{padding:0 14px;background:var(--tile);font-weight:500}
+header button:not(:disabled):hover{background:var(--deep)}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+
+#desk{padding:6px max(3vw,16px) 18px;display:grid;gap:12px}
+#rounds{display:flex;flex-wrap:wrap;gap:4px}
+#rounds button{padding:0 16px;font-weight:500}
+#rounds [aria-pressed=true]{background:#fff;color:var(--ink)}
+#vals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.5fr);gap:6px}
+#vals button,#vals label{height:clamp(56px,8vw,84px);background:var(--tile);border-radius:8px}
+#vals button{color:var(--yel);font:800 clamp(15px,2.9vw,34px)/1 var(--num);padding:0;box-shadow:inset 0 -4px 0 var(--deep)}
+#vals button:hover{background:var(--deep)}
+#vals [aria-pressed=true],#vals [aria-pressed=true]:hover{background:var(--yel);color:var(--ink);box-shadow:none}
+#vals label{display:flex;flex-direction:column;justify-content:center;padding:0 14px;font-size:14px}
+#vals label.on{background:var(--yel);color:var(--ink)}
+#vals input{width:100%;border:0;background:none;padding:0;font:800 clamp(16px,2.2vw,24px)/1.3 var(--num);outline:0}
+#vals input::placeholder{color:inherit;opacity:.55}
+#vals label:focus-within{outline:3px solid #fff}
+#finalnote{margin:0;padding:16px 18px;background:var(--tile);border-radius:8px;max-width:none}
+
+/* Студия: стена из плиток игрового табло, тумбы стоят на полу */
+main{flex:1;display:flex;align-items:flex-end;justify-content:center;padding:34px max(3vw,16px) 0;
+background:linear-gradient(var(--blue) 3px,#0000 3px) 0 0/100% 76px,linear-gradient(90deg,var(--blue) 3px,#0000 3px) 50% 0/152px 100%,linear-gradient(#2130d0,#1723ab)}
+#pods{display:flex;flex-wrap:wrap;justify-content:center;gap:34px clamp(10px,1.6vw,22px);width:100%;max-width:1500px}
+.pod{flex:1 1 200px;max-width:290px;container-type:inline-size;position:relative;display:flex;flex-direction:column}
+.face{position:relative;z-index:1;width:min(64cqi,168px);aspect-ratio:1;margin:0 auto -26px;padding:0;border-radius:50%;border:6px solid #fff;background:var(--soft);min-height:0}
+.pod.turn .face{border-color:var(--yel)}
+.pic{width:100%;height:100%;border-radius:50%;overflow:hidden;display:block}
+.pic img,.pic svg{width:100%;height:100%;object-fit:cover;display:block}
+.crown{position:absolute;width:42%;left:29%;top:-24%}
+.box{flex:1;background:#fff;color:var(--ink);border-radius:16px 16px 0 0;padding:34px 12px 14px;text-align:center;display:flex;flex-direction:column;box-shadow:inset 0 -8px 0 #c9cefa}
+.pod.turn .box{box-shadow:inset 0 -8px 0 var(--yel)}
+.name{font-weight:600;font-size:19px;line-height:1.2;overflow-wrap:anywhere}
+.give{align-self:center;padding:0 12px;font-size:14px;color:#4a539c;min-height:44px}
+.give:hover{text-decoration:underline}
+.give[aria-pressed=true]{color:var(--ink);font-weight:600;text-decoration:none}
+.give[aria-pressed=true]::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--yel);box-shadow:0 0 0 2px var(--ink);margin-right:8px}
+.score{font:800 clamp(24px,17cqi,46px)/1.1 var(--num);margin:auto 0 14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.neg{color:var(--red)}
+.bet{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:15px;text-align:left}
+.bet input{flex:1;height:44px;border:2px solid #b9bff2;border-radius:10px;padding:0 10px;font-weight:600;background:#fff}
+.pm{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pm button{min-height:56px;padding:0 4px;font:600 clamp(14px,7.4cqi,19px)/1 var(--num);white-space:nowrap}
+.no{background:var(--soft);color:var(--red)}.no:not(:disabled):hover{background:#ffdfe2}
+.ok{background:var(--blue);color:#fff}.ok:not(:disabled):hover{background:var(--deep)}
+.pop{position:absolute;z-index:2;left:0;right:0;top:32%;text-align:center;pointer-events:none;font:800 30px/1 var(--num);color:var(--ink);opacity:0;animation:pop 1.1s ease-out}
+.pop span{display:inline-block;background:var(--yel);padding:10px 14px;border-radius:10px}
+.pop.bad span{background:var(--red);color:#fff}
+@keyframes pop{0%{opacity:0;transform:translateY(24px)}15%,65%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-30px)}}
+.pod.free .face{border:4px dashed #aab2ff;background:#3a4af2;color:#fff;display:grid;place-items:center}
+.pod.free .face svg{width:40%}
+.pod.free .box{background:#3a4af2;color:#fff;box-shadow:none;min-height:150px;justify-content:center;cursor:pointer}
+.pod.free:hover .box,.pod.free:hover .face{background:#4e5dff}
+
+footer{background:var(--deep);padding:16px max(3vw,16px) 20px}
+#log{list-style:none;margin:0;padding:0;display:flex;gap:8px 22px;overflow-x:auto;white-space:nowrap}
+#log li{flex:none}#log b{font-weight:600}
+#log .p{color:var(--yel)}#log .m{color:#ffb3b9}
+#keys{margin:8px 0 0;font-size:14px;color:#c5caff}
+@media(hover:none){#keys{display:none}}
+
+/* Экран для зрителей: только игроки и счёт */
+body.show #desk,.show footer,.show .pm,.show .give,.show .bet,.show .free,.show .acts button:not(#show){display:none}
+.show main{padding-top:60px}
+.show .pod{max-width:380px;flex-basis:240px}
+.show .face{width:min(72cqi,270px)}
+.show .name{font-size:clamp(19px,11cqi,34px);margin-bottom:18px}
+.show .score{font-size:clamp(26px,19cqi,66px);margin-bottom:8vh}
+
+dialog{border:0;border-radius:18px;padding:22px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:#fff;color:var(--ink)}
+dialog::backdrop{background:#0b1160cc}
+dialog h2{margin:0 0 16px;font:800 22px/1.15 var(--num)}
+.up{display:flex;gap:16px;align-items:center;margin-bottom:14px}
+#prev{flex:none;width:104px;height:104px;border-radius:50%;background:var(--soft)}
+.up p{margin:6px 0 0;font-size:14px;color:#4a539c}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--soft);color:var(--ink);font-weight:600;cursor:pointer}
+.btn:hover{background:#d6daff}
+#file:focus-visible+.btn{outline:3px solid var(--blue)}
+dialog :focus-visible{outline-color:var(--blue)}
+#zoo{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-bottom:16px}
+#zoo button{padding:0;min-height:0;aspect-ratio:1;border-radius:50%}
+#zoo [aria-pressed=true]{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--blue)}
+.fld{display:block;font-size:14px;font-weight:500;margin-bottom:14px}
+.fld input{display:block;width:100%;height:48px;margin-top:4px;padding:0 12px;border:2px solid #b9bff2;border-radius:10px;font-size:17px;font-weight:400;background:#fff}
+.end{display:flex;flex-wrap:wrap;gap:8px}
+.go{background:var(--blue);color:#fff;flex:1}.go:hover{background:var(--deep)}
+#del{color:var(--red)}
+#err{color:var(--red);margin:0 0 12px}
+@media(max-width:460px){#zoo{grid-template-columns:repeat(4,minmax(0,64px));justify-content:space-between}}
+
+#toast{position:fixed;z-index:5;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:#fff;color:var(--ink);padding:6px 8px 6px 18px;border-radius:12px;box-shadow:0 8px 30px #0006;width:max-content;max-width:calc(100vw - 24px)}
+#toast button{font-weight:600;color:var(--blue);padding:0 12px}
+@media(max-width:620px){
+.acts{width:100%}.acts button{flex:1;padding:0 6px;font-size:15px}
+#rounds button{flex:1;padding:0 6px}
+#vals{grid-template-columns:repeat(5,minmax(0,1fr))}#vals label{grid-column:1/-1;height:60px}
+.pod{flex:0 1 calc(50% - 5px)}.pm{grid-template-columns:1fr}.pm button{min-height:48px}.ok{order:-1}
+.bet{display:block}.bet input{width:100%}
+.show .pod{flex-basis:calc(50% - 5px)}}
+@media(prefers-reduced-motion:reduce){.pop{animation-timing-function:step-end}@keyframes pop{0%,80%{opacity:1}100%{opacity:0}}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Своя игра</h1>
+  <div class="acts">
+    <button id="undo">Отменить</button>
+    <button id="show" aria-pressed="false">Для зрителей</button>
+    <button id="reset">Новая игра</button>
+  </div>
+</header>
+<section id="desk" aria-label="Стоимость вопроса">
+  <div id="rounds"></div>
+  <div id="vals"></div>
+  <p id="finalnote" hidden>Впишите ставку каждого игрока на его тумбе, затем отметьте верные и неверные ответы.</p>
+</section>
+<main><div id="pods"></div></main>
+<footer>
+  <ol id="log" aria-label="Последние начисления"></ol>
+  <p id="keys">Клавиши: 1–9 — верный ответ игрока, Shift + 1–9 — неверный, ← → — стоимость, Ctrl + Z — отмена</p>
+</footer>
+
+<dialog id="dlg" aria-labelledby="dt">
+  <form id="form" novalidate>
+    <h2 id="dt">Новый игрок</h2>
+    <div class="up">
+      <div id="prev" class="pic"></div>
+      <div><input type="file" id="file" accept="image/*"><label class="btn" for="file">Загрузить фото</label>
+      <p>Или перетащите картинку сюда, вставьте из буфера либо выберите зверя.</p></div>
+    </div>
+    <div id="zoo"></div>
+    <p id="err" role="alert" hidden></p>
+    <label class="fld">Имя<input id="pname" maxlength="24" autocomplete="off" enterkeyhint="done"></label>
+    <label class="fld" id="sw">Счёт<input id="pscore" type="text" inputmode="text" autocomplete="off"></label>
+    <div class="end">
+      <button type="button" class="btn" id="del">Удалить</button>
+      <button type="button" class="btn" id="cancel">Закрыть</button>
+      <button type="submit" class="btn go" id="save">Добавить</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast" role="status" hidden><span></span><button>Вернуть</button></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const KEY = 'svoya-igra-1';
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
+const fmt = n => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('ru-RU');
+const sgn = n => (n > 0 ? '+' : '') + fmt(n);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/* ---------- рисованные аватарки ---------- */
+const eyes = (x, y, r = 5, c = '#1b1b3a') => [50 - x, 50 + x].map(q => `<circle cx="${q}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${q + r * .35}" cy="${y - r * .35}" r="${r * .32}" fill="#fff"/>`).join('');
+const two = f => f + `<g transform="matrix(-1 0 0 1 100 0)">${f}</g>`;
+const smile = (y, w = 7) => `<path d="M${50 - w} ${y}q${w / 2} 6 ${w} 0q${w / 2} 6 ${w} 0" fill="none" stroke="#1b1b3a" stroke-width="2.5" stroke-linecap="round"/>`;
+const ZOO = {
+  cat: ['Кот', '#ff8fb1', two('<path d="M20 52L22 16L48 32Z" fill="#4b4f6b"/><path d="M26 38L27 25L38 32Z" fill="#ffb7c9"/>') + '<ellipse cx="50" cy="60" rx="33" ry="29" fill="#5b607f"/><ellipse cx="50" cy="71" rx="16" ry="12" fill="#e8e9f5"/><path d="M45 63h10l-5 6z" fill="#ff8fb1"/>' + smile(71) + eyes(15, 54, 6)],
+  fox: ['Лиса', '#7fe0d0', two('<path d="M17 50L18 12L46 32Z" fill="#e8591c"/><path d="M23 34L24 22L35 31Z" fill="#47210f"/>') + '<path d="M13 44Q50 14 87 44Q82 74 50 92Q18 74 13 44Z" fill="#f8752f"/>' + two('<path d="M13 45Q40 52 50 92Q20 76 13 45Z" fill="#fff"/>') + '<ellipse cx="50" cy="84" rx="7" ry="5.5" fill="#1b1b3a"/>' + eyes(15, 54)],
+  owl: ['Сова', '#ffd166', two('<path d="M20 40L22 12L48 26Z" fill="#6b4430"/>') + '<ellipse cx="50" cy="58" rx="34" ry="37" fill="#8a5a3f"/>' + two('<circle cx="34" cy="50" r="17" fill="#fff1da"/>') + '<path d="M43 60h14l-7 13z" fill="#ff9f1c"/>' + eyes(16, 50, 9) + '<path d="M36 82q7 6 14 0q7 6 14 0" fill="none" stroke="#6b4430" stroke-width="3"/>'],
+  bear: ['Медведь', '#9be564', two('<circle cx="24" cy="30" r="13" fill="#7a4a2b"/><circle cx="24" cy="30" r="6.5" fill="#d79c6b"/>') + '<ellipse cx="50" cy="57" rx="35" ry="32" fill="#96603a"/><ellipse cx="50" cy="70" rx="17" ry="13" fill="#f0cfa6"/><ellipse cx="50" cy="63" rx="7" ry="5" fill="#1b1b3a"/>' + smile(72) + eyes(16, 50)],
+  frog: ['Лягушка', '#b79cff', two('<circle cx="30" cy="34" r="16" fill="#3fae49"/><circle cx="30" cy="34" r="10" fill="#fff"/>') + '<ellipse cx="50" cy="63" rx="38" ry="27" fill="#53c95d"/><path d="M26 65q24 20 48 0" fill="none" stroke="#17581f" stroke-width="3.5" stroke-linecap="round"/>' + two('<circle cx="24" cy="60" r="5" fill="#ff9db0"/>') + eyes(20, 34, 6)],
+  pen: ['Пингвин', '#ffb088', '<ellipse cx="50" cy="58" rx="35" ry="38" fill="#24305e"/>' + two('<ellipse cx="38" cy="56" rx="16" ry="18" fill="#fff"/>') + '<ellipse cx="50" cy="76" rx="25" ry="20" fill="#fff"/><path d="M40 62q10-7 20 0l-10 11z" fill="#ffa21f"/>' + two('<circle cx="27" cy="67" r="4.5" fill="#ffc0c9"/>') + eyes(14, 52)],
+  hare: ['Заяц', '#6ec6ff', two('<path d="M30 48Q18 6 32 5Q46 6 44 44Z" fill="#f4f1fb"/><path d="M34 40Q27 15 33 14Q40 15 39 40Z" fill="#ffb3c7"/>') + '<ellipse cx="50" cy="64" rx="30" ry="28" fill="#fff"/><path d="M45 66h10l-5 6z" fill="#ff7d9c"/>' + smile(74) + two('<circle cx="29" cy="72" r="5" fill="#ffd3de"/>') + eyes(13, 58)],
+  pig: ['Поросёнок', '#ffe58a', two('<path d="M18 46L20 18L44 30Z" fill="#f0799a"/>') + '<ellipse cx="50" cy="58" rx="35" ry="32" fill="#ffa5bd"/><ellipse cx="50" cy="65" rx="15" ry="11" fill="#f0799a"/>' + two('<ellipse cx="44" cy="65" rx="3" ry="4.5" fill="#8e2f4c"/>') + '<path d="M42 81q8 5 16 0" fill="none" stroke="#8e2f4c" stroke-width="2.5" stroke-linecap="round"/>' + eyes(17, 49)]
+};
+const zoo = k => { const z = ZOO[k] || ZOO.cat; return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${z[1]}"/>${z[2]}</svg>`; };
+const CROWN = '<svg class="crown" viewBox="0 0 60 40" role="img" aria-label="Лидер"><path d="M4 36L1 9l15 11L30 2l14 18L59 9l-3 27z" fill="#ffdc1f" stroke="#10174f" stroke-width="3" stroke-linejoin="round"/></svg>';
+const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+
+/* ---------- состояние ---------- */
+const ROUNDS = [['1 раунд', 100], ['2 раунд', 200], ['3 раунд', 300], ['Финал', 0]];
+// pics хранит фото отдельно, чтобы история отмен не копировала картинки
+let S = { players: [], turn: null, round: 0, val: 100, custom: false, log: [], past: [], pics: {} };
+let draft = null, showing = false, saveFailed = false;
+
+const valid = d => d && Array.isArray(d.players) && Array.isArray(d.log) && Array.isArray(d.past) && d.pics;
+const load = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); return valid(d) ? d : null; } catch { return null; } };
+function save() {
+  const used = new Set([...S.players, ...S.past.flatMap(q => q.players)].map(p => p.pic));
+  for (const k in S.pics) if (!used.has(k)) delete S.pics[k];
+  try { localStorage.setItem(KEY, JSON.stringify(S)); saveFailed = false; }
+  catch { if (!saveFailed) toast('Браузер не сохраняет данные: не закрывайте вкладку до конца игры'); saveFailed = true; }
+}
+const mark = () => { S.past.push(JSON.parse(JSON.stringify({ players: S.players, turn: S.turn, log: S.log }))); S.past = S.past.slice(-30); };
+const commit = () => { save(); render(); };
+function undo() {
+  const q = S.past.pop(); if (!q) return;
+  Object.assign(S, q); $('toast').hidden = true; commit();
+}
+const amount = p => S.round === 3 ? (p.bet || 0) : S.val;
+
+function award(id, sign) {
+  const p = S.players.find(q => q.id === id), a = p && amount(p); if (!a) return;
+  mark();
+  p.score += sign * a;
+  if (sign > 0 && S.round < 3) S.turn = id;           // верно ответивший выбирает следующий вопрос
+  S.log = [{ name: p.name, d: sign * a }, ...S.log].slice(0, 30);
+  commit();
+  const el = document.createElement('div');
+  el.className = 'pop' + (sign < 0 ? ' bad' : '');
+  el.innerHTML = `<span>${sgn(sign * a)}</span>`;
+  $('pod-' + id).append(el);
+  el.onanimationend = () => el.remove();
+}
+
+/* ---------- отрисовка ---------- */
+const pic = p => S.pics[p.pic] ? `<img src="${esc(S.pics[p.pic])}" alt="">` : zoo(p.pic);
+function render() {
+  const focus = document.activeElement?.id;
+  document.body.classList.toggle('show', showing);
+  $('show').textContent = showing ? 'Вернуться к панели' : 'Для зрителей';
+  $('show').setAttribute('aria-pressed', showing);
+  $('undo').disabled = !S.past.length;
+  $('reset').disabled = !S.players.some(p => p.score) && !S.log.length;
+
+  $('rounds').innerHTML = ROUNDS.map(([n], i) => `<button id="r${i}" data-r="${i}" aria-pressed="${S.round === i}">${n}</button>`).join('');
+  const fin = S.round === 3;
+  $('vals').hidden = fin; $('finalnote').hidden = !fin;
+  if (!fin) $('vals').innerHTML = [1, 2, 3, 4, 5].map(k => k * ROUNDS[S.round][1]).map(v => `<button id="v${v}" data-v="${v}" aria-pressed="${!S.custom && S.val === v}">${fmt(v)}</button>`).join('')
+    + `<label class="${S.custom ? 'on' : ''}">Своя сумма<input id="custom" type="number" min="1" inputmode="numeric" placeholder="Аукцион" value="${S.custom && S.val ? S.val : ''}"></label>`;
+
+  const top = Math.max(0, ...S.players.map(p => p.score));
+  $('pods').innerHTML = S.players.map(p => {
+    const a = amount(p), n = esc(p.name), t = S.turn === p.id;
+    return `<article class="pod${t ? ' turn' : ''}" id="pod-${p.id}">
+      <button class="face" id="f-${p.id}" data-edit="${p.id}" aria-label="Изменить: ${n}" title="Изменить игрока"><span class="pic">${pic(p)}</span>${top && p.score === top ? CROWN : ''}</button>
+      <div class="box"><div class="name">${n}</div>
+      <button class="give" id="t-${p.id}" data-turn="${p.id}" aria-pressed="${t}">${t ? 'Выбирает' : 'Передать ход'}</button>
+      <div class="score${p.score < 0 ? ' neg' : ''}">${fmt(p.score)}</div>
+      ${fin ? `<label class="bet">Ставка<input id="b-${p.id}" data-bet="${p.id}" type="number" min="1" inputmode="numeric" value="${p.bet || ''}"></label>` : ''}
+      <div class="pm"><button class="no" id="n-${p.id}" data-no="${p.id}" ${a ? '' : 'disabled'} aria-label="${n}: неверно">−${a ? fmt(a) : ''}</button><button class="ok" id="y-${p.id}" data-ok="${p.id}" ${a ? '' : 'disabled'} aria-label="${n}: верно">+${a ? fmt(a) : ''}</button></div></div>
+    </article>`;
+  }).join('') + Array.from({ length: Math.max(1, 3 - S.players.length) }, (_, i) =>
+    `<article class="pod free" data-add><button class="face" id="add${i}" aria-label="Добавить игрока">${PLUS}</button><div class="box">Добавить игрока</div></article>`).join('');
+
+  $('log').innerHTML = S.log.map(l => `<li>${esc(l.name)} <b class="${l.d > 0 ? 'p' : 'm'}">${sgn(l.d)}</b></li>`).join('') || '<li>Здесь появятся начисления</li>';
+  if (focus && focus !== document.activeElement?.id) $(focus)?.focus({ preventScroll: true });
+}
+// меняет подписи кнопок, не трогая поле, в которое сейчас вводят
+function relabel() {
+  for (const p of S.players) for (const [k, s] of [['n-', '−'], ['y-', '+']]) {
+    const b = $(k + p.id); b.textContent = s + (amount(p) ? fmt(amount(p)) : ''); b.disabled = !amount(p);
+  }
+}
+let tt;
+function toast(text, back) {
+  $('toast').firstChild.textContent = text;
+  $('toast').lastChild.hidden = !back; $('toast').hidden = false;
+  clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 7000);
+}
+
+/* ---------- окно игрока ---------- */
+function drawDraft() {
+  $('prev').innerHTML = draft.src ? `<img src="${esc(draft.src)}" alt="">` : zoo(draft.pic);
+  $('zoo').innerHTML = Object.keys(ZOO).map(k => `<button type="button" class="pic" id="z-${k}" data-z="${k}" aria-label="${ZOO[k][0]}" aria-pressed="${!draft.src && draft.pic === k}">${zoo(k)}</button>`).join('');
+}
+function openDlg(id, saved) {
+  const p = S.players.find(q => q.id === id);
+  const taken = new Set(S.players.map(q => q.pic));
+  draft = saved || { id: p?.id, name: p?.name || '', score: p ? String(p.score) : '', pic: p?.pic || Object.keys(ZOO).find(k => !taken.has(k)) || 'cat', src: p ? S.pics[p.pic] : null };
+  $('dt').textContent = p ? 'Игрок' : 'Новый игрок';
+  $('save').textContent = p ? 'Сохранить' : 'Добавить';
+  $('sw').hidden = $('del').hidden = !p;
+  $('pname').value = draft.name; $('pscore').value = draft.score;
+  $('err').hidden = true;
+  drawDraft();
+  if (!$('dlg').open) $('dlg').showModal();
+  if (!p) $('pname').focus();
+}
+const fail = t => { $('err').textContent = t; $('err').hidden = false; };
+function takeFile(f) {
+  if (!f || !draft) return;
+  const mine = draft, url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => {
+    URL.revokeObjectURL(url);
+    const n = 360, c = document.createElement('canvas'), w = im.naturalWidth, h = im.naturalHeight, s = Math.min(w, h);
+    c.width = c.height = n;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, n, n);
+    x.drawImage(im, (w - s) / 2, (h - s) * .25, s, s, 0, 0, n, n); // на портретах лицо обычно выше середины
+    mine.src = c.toDataURL('image/jpeg', .85); mine.fresh = true;
+    if (draft === mine) { $('err').hidden = true; drawDraft(); }
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); fail('Не получилось открыть картинку. Попробуйте JPG или PNG.'); };
+  im.src = url;
+}
+$('file').onchange = e => { takeFile(e.target.files[0]); e.target.value = ''; };
+$('dlg').ondragover = e => e.preventDefault();
+$('dlg').ondrop = e => { e.preventDefault(); takeFile(e.dataTransfer.files[0]); };
+addEventListener('paste', e => { const f = [...e.clipboardData.files].find(q => q.type.startsWith('image/')); if (f && $('dlg').open) { e.preventDefault(); takeFile(f); } });
+$('zoo').onclick = e => { const b = e.target.closest('[data-z]'); if (b) { draft.pic = b.dataset.z; draft.src = null; drawDraft(); $(b.id).focus(); } };
+$('pname').oninput = e => draft.name = e.target.value;
+$('pscore').oninput = e => draft.score = e.target.value;
+$('cancel').onclick = () => $('dlg').close();
+$('dlg').onclose = () => draft = null;
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const name = draft.name.trim() || `Игрок ${S.players.length + 1}`;
+  const score = draft.id ? Number(draft.score.replace(/[\s\u00a0]/g, '').replace(/[−–]/g, '-') || 0) : 0;
+  if (!Number.isSafeInteger(score)) return fail('Счёт должен быть целым числом, например 1200 или −300.');
+  mark();
+  let k = draft.pic;
+  if (draft.src && draft.fresh) { k = 'photo-' + uid(); S.pics[k] = draft.src; }
+  const p = S.players.find(q => q.id === draft.id);
+  if (p) Object.assign(p, { name, score, pic: k });
+  else S.players.push({ id: uid(), name, score: 0, pic: k });
+  $('dlg').close(); commit();
+};
+$('del').onclick = () => {
+  const p = S.players.find(q => q.id === draft.id); mark();
+  S.players = S.players.filter(q => q !== p); if (S.turn === p.id) S.turn = null;
+  $('dlg').close(); commit(); toast(`${p.name} больше не в игре`, true);
+};
+
+/* ---------- управление ---------- */
+$('pods').onclick = e => {
+  const b = e.target.closest('[data-edit],[data-turn],[data-ok],[data-no],[data-add]'); if (!b) return;
+  const d = b.dataset;
+  if ('add' in d) openDlg();
+  else if (d.edit) { if (!showing) openDlg(d.edit); }
+  else if (d.turn) { S.turn = S.turn === d.turn ? null : d.turn; commit(); }
+  else award(d.ok || d.no, d.ok ? 1 : -1);
+};
+$('pods').oninput = e => {
+  const p = S.players.find(q => q.id === e.target.dataset.bet);
+  if (p) { p.bet = Math.abs(Math.trunc(+e.target.value)) || 0; relabel(); save(); }
+};
+$('rounds').onclick = e => {
+  const r = e.target.dataset.r; if (r === undefined) return;
+  // сохраняем место в столбце: 300 в первом раунде становится 600 во втором
+  const base = ROUNDS[S.round][1], k = !S.custom && base ? S.val / base : 1;
+  S.round = +r; S.custom = false; S.val = ROUNDS[S.round][1] * k; commit();
+};
+$('vals').onclick = e => { const v = e.target.dataset.v; if (v) { S.val = +v; S.custom = false; commit(); } };
+$('vals').oninput = e => {
+  const v = Math.abs(Math.trunc(+e.target.value)) || 0;
+  S.custom = v > 0; S.val = v || ROUNDS[S.round][1];
+  e.target.parentNode.classList.toggle('on', S.custom);
+  for (const b of $('vals').querySelectorAll('button')) b.setAttribute('aria-pressed', !S.custom && +b.dataset.v === S.val);
+  relabel(); save();
+};
+$('undo').onclick = undo;
+$('toast').lastChild.onclick = undo;
+$('reset').onclick = () => {
+  mark();
+  S.players.forEach(p => { p.score = 0; p.bet = 0; });
+  Object.assign(S, { turn: null, log: [], round: 0, val: 100, custom: false });
+  commit(); toast('Счёт обнулён, игроки остались', true);
+};
+$('show').onclick = () => {
+  showing = !showing; render();
+  if (showing) document.documentElement.requestFullscreen?.().catch(() => {});
+  else if (document.fullscreenElement) document.exitFullscreen();
+};
+addEventListener('keydown', e => {
+  if ($('dlg').open || /INPUT/.test(e.target.tagName)) return;
+  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); return undo(); }
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+  if (n) { const p = S.players[n[1] - 1]; if (p) award(p.id, e.shiftKey ? -1 : 1); }
+  else if (/^Arrow(Left|Right)$/.test(e.code) && S.round < 3) {
+    const base = ROUNDS[S.round][1], k = S.custom ? 1 : S.val / base + (e.code === 'ArrowRight' ? 1 : -1);
+    S.custom = false; S.val = base * Math.min(5, Math.max(1, k)); commit();
+  }
+});
+// вторая вкладка (например, на телевизоре) показывает тот же счёт
+addEventListener('storage', e => { if (e.key === KEY) { const d = load(); if (d) { S = d; render(); } } });
+
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ S, draft, showing }));
+const start = d => {
+  S = valid(d?.S) ? d.S : load() || S; showing = !!d?.showing; render();
+  if (d?.draft) openDlg(d.draft.id, d.draft);
+};
+hot?.ready ? hot.ready(start) : start(hot?.data);
+}
+</script>
+</body>
+</html>
