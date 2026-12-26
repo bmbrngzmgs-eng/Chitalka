@@ -71,7 +71,7 @@ main::-webkit-scrollbar{display:none}
 transition:transform .8s var(--out),width .8s var(--out),height .8s var(--out),opacity .5s}
 #beam::before,#beam::after{content:"";position:absolute;inset:0;background:linear-gradient(#ffffff4a,#ffffff1c);clip-path:polygon(42% 0,58% 0,88% 100%,12% 100%)}
 #beam::before{clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);opacity:.5}
-#pods{position:relative;z-index:1;margin:auto auto 0;display:flex;flex-wrap:wrap;justify-content:center;gap:34px clamp(10px,1.6vw,22px);width:100%;max-width:1500px}
+#pods{--n:3;position:relative;z-index:1;margin:auto auto 0;display:flex;flex-wrap:wrap;justify-content:center;gap:34px clamp(10px,1.6vw,22px);width:100%;max-width:1500px}
 .pod{flex:1 1 142px;max-width:290px;container-type:inline-size;position:relative;display:flex;flex-direction:column;transform-origin:50% 100%}
 .pod.gone{position:absolute;pointer-events:none}
 .face{position:relative;z-index:1;width:min(64cqi,168px,24vh);aspect-ratio:1;margin:0 auto -26px;padding:0;border-radius:50%;border:6px solid #fff;background:var(--soft);min-height:0;
@@ -98,11 +98,13 @@ transition:scale .4s var(--spring),border-color .45s}
 .give[aria-pressed=true]::before{scale:1;margin-right:8px}
 .bet{display:flex;align-items:center;gap:8px;font-size:15px;text-align:left}
 .bet input{flex:1;height:44px;border:2px solid #b9bff2;border-radius:10px;padding:0 8px;font-size:16px;font-weight:600;background:#fff;outline-color:var(--blue)}
-.score{--n:3;font:800 min(46px,20cqi,calc((100cqi - 24px)/(var(--n)*.8)))/1.1 var(--num);margin:auto 0 14px;white-space:nowrap;transition:color .3s}
+.bet input::placeholder{color:#0000}
+.score{font:800 min(46px,20cqi,calc((100cqi - 24px)/(var(--n)*.8)))/1.1 var(--num);margin:auto 0 14px;white-space:nowrap;transition:color .3s,font-size .4s var(--out)}
 .neg{color:var(--red)}
 .pm{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pm button{min-height:56px;padding:0 4px;font:600 clamp(14px,7.4cqi,19px)/1 var(--num);white-space:nowrap}
-@container(max-width:204px){.pm{grid-template-columns:1fr}.pm button{min-height:50px;font-size:17px}.ok{order:-1}}
+@container(max-width:204px){.pm{grid-template-columns:1fr}.pm button{min-height:50px;font-size:17px}.ok{order:-1}
+.bet{font-size:0;gap:0}.bet input{text-align:center}.bet input::placeholder{color:#6a72b5;font-weight:400}}
 .no{background:#dfe2ff;color:#c01526}
 .ok{background:var(--blue);color:#fff}
 .pop{position:absolute;z-index:5;left:0;right:0;top:30%;text-align:center;pointer-events:none;font:800 min(30px,15cqi)/1 var(--num);color:var(--ink)}
@@ -337,7 +339,6 @@ function light(jump) {
 function count(n, to, jump) {
   cancelAnimationFrame(n.raf);
   const from = n.shown ?? to, put = v => { n.shown = v; n.score.textContent = fmt(v); n.score.classList.toggle('neg', v < 0); };
-  n.score.style.setProperty('--n', Math.max(3, fmt(from).length, fmt(to).length));
   if (jump || from === to || calm.matches) return put(to);
   const step = from % 10 || to % 10 ? 1 : 10, t0 = performance.now(), d = 750;
   const tick = t => {
@@ -406,7 +407,7 @@ function makePod(id) {
   el.className = 'pod'; el.id = 'pod-' + id;
   el.innerHTML = `<button class="face" id="f-${i}" data-edit="${i}"><span class="pic"></span>${CROWN}</button>
     <div class="box"><div class="name"></div>
-    <div class="row"><button class="give" id="t-${i}" data-turn="${i}"></button><label class="bet off">Ставка<input id="b-${i}" data-bet="${i}" type="number" min="1" inputmode="numeric" enterkeyhint="done"></label></div>
+    <div class="row"><button class="give" id="t-${i}" data-turn="${i}"></button><label class="bet off">Ставка<input id="b-${i}" data-bet="${i}" type="number" min="1" inputmode="numeric" enterkeyhint="done" placeholder="Ставка"></label></div>
     <div class="score"></div>
     <div class="pm"><button class="no" id="n-${i}" data-no="${i}"></button><button class="ok" id="y-${i}" data-ok="${i}"></button></div></div>`;
   const q = s => el.querySelector(s);
@@ -484,6 +485,8 @@ function render(jump) {
       if (el === at) { do at = at.nextElementSibling; while (at?.classList.contains('gone')); }
       else $('pods').insertBefore(el, at);
     });
+    // размер цифр общий для всех: по самому длинному счёту
+    $('pods').style.setProperty('--n', Math.max(3, ...S.players.flatMap(p => [p.score, nodes.get(p.id).shown ?? 0]).map(v => fmt(v).length)));
     S.players.forEach(p => fillPod(nodes.get(p.id), p));
     relabel();
   });
