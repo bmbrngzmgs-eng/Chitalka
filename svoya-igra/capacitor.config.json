@@ -1,0 +1,16 @@
+{
+  "appId": "app.svoyaigra.panel",
+  "appName": "Своя игра",
+  "webDir": "www",
+  "backgroundColor": "#2433DC",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#2433DC"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

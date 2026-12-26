@@ -1,0 +1,55 @@
+name: Своя игра — собрать IPA
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['svoya-igra/**', '.github/workflows/svoya-igra.yml']
+  workflow_dispatch:
+concurrency:
+  group: svoya-igra-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  ios:
+    name: iOS (IPA для Sideloadly)
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: svoya-igra
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Подготовить проект
+        run: |
+          npm ci
+          npx cap sync ios
+      - name: Собрать приложение (без подписи — подпишет Sideloadly)
+        run: |
+          cd ios/App
+          xcodebuild -version
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            build
+      - name: Упаковать в IPA
+        run: |
+          mkdir -p Payload
+          cp -R ios/App/build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry SvoyaIgra.ipa Payload
+          ls -la SvoyaIgra.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SvoyaIgra-ipa
+          path: svoya-igra/SvoyaIgra.ipa
+      - name: Выложить в релиз
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "svoya-igra-${{ github.run_number }}" SvoyaIgra.ipa --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" --title "Своя игра, сборка ${{ github.run_number }}" \
+            --notes "SvoyaIgra.ipa — для iPad/iPhone: установить через Sideloadly со своим Apple ID." --latest=false

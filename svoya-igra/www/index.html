@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Своя игра: панель ведущего</title>
+<meta name="claude:search" content="Панель ведущего для викторины «Своя игра» (аналог Jeopardy). Ведущий добавляет игроков с фото или рисованными аватарками, выбирает стоимость вопроса и начисляет или снимает очки, есть финал со ставками, отмена и экран для зрителей. Ярко-синяя студия с лучом прожектора, белые тумбы игроков, жёлтые номиналы, плавные анимации и конфетти.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2433dc">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:light;--blue:#2433dc;--tile:#1a27bd;--deep:#111a86;--ink:#10174f;--yel:#ffdc1f;--red:#d4202f;--soft:#e9ebff;
+--num:Unbounded,"Arial Black",system-ui,sans-serif;
+--spring:cubic-bezier(.34,1.5,.5,1);--out:cubic-bezier(.22,1,.36,1);
+--st:env(safe-area-inset-top,0px);
+--gl:max(3vw,16px,env(safe-area-inset-left,0px));--gr:max(3vw,16px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{height:100%;background:var(--blue);-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100%;display:flex;flex-direction:column;background:var(--blue);color:#fff;font:16px/1.45 "Golos Text",system-ui,sans-serif;overflow-x:clip;
+-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input{font:inherit;color:inherit}
+input{-webkit-user-select:text;user-select:text}
+button{border:0;min-height:44px;border-radius:10px;cursor:pointer;background:none;touch-action:manipulation;
+transition:scale .4s var(--spring),background-color .22s,color .22s,opacity .22s}
+button:not(:disabled):active{scale:.94;transition-duration:.09s}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+input[type=number]{appearance:textfield;-moz-appearance:textfield}
+input::-webkit-inner-spin-button{display:none}
+svg{display:block}
+.off{opacity:0;visibility:hidden}
+
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:calc(14px + var(--st)) var(--gr) 10px var(--gl)}
+h1{margin:0 auto 0 0;font:800 clamp(22px,3vw,32px)/1.05 var(--num)}
+header button{padding:0 14px;background:var(--tile);font-weight:500}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Стоимость вопроса. Подсветка — один элемент, который переезжает к выбранной плитке */
+#desk{padding:6px var(--gr) 18px var(--gl);display:grid;gap:12px;background:var(--blue)}
+.track{position:relative;isolation:isolate}
+.glider{position:absolute;z-index:1;left:0;top:0;border-radius:8px;background:var(--yel);pointer-events:none;
+transition:transform .45s var(--out),width .45s var(--out),height .45s var(--out)}
+#rounds{display:flex;flex-wrap:wrap;gap:4px;justify-self:start}
+#rounds .glider{background:#fff;border-radius:10px}
+#rounds button{padding:0 16px;font-weight:500}
+#rounds button:active,#vals button:active{scale:1}
+#rounds span,#vals .n{position:relative;z-index:2;display:inline-block;transition:scale .4s var(--spring)}
+#rounds button:active span,#vals button:active .n{scale:.88;transition-duration:.09s}
+#rounds [aria-pressed=true]{color:var(--ink)}
+#swap{display:grid}
+#swap>*{grid-area:1/1;transition:opacity .3s,transform .45s var(--out),visibility .3s}
+#swap>.off{transform:scale(.98)}
+#vals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.5fr);gap:6px}
+#vals button,#vals label{height:clamp(56px,8vw,84px);background:var(--tile);border-radius:8px}
+#vals button{color:var(--yel);font:800 clamp(15px,2.9vw,34px)/1 var(--num);padding:0;overflow:hidden;box-shadow:inset 0 -4px 0 var(--deep)}
+#vals .ghost{position:absolute}
+#vals [aria-pressed=true]{color:var(--ink)}
+#vals label{display:flex;flex-direction:column;justify-content:center;padding:0 14px;font-size:14px;transition:color .22s;cursor:text}
+#vals label.on{color:var(--ink)}
+#vals label>*{position:relative;z-index:2}
+#vals input{width:100%;border:0;border-radius:0;background:none;padding:0;font:800 clamp(16px,2.2vw,24px)/1.3 var(--num);outline:0}
+#vals input::placeholder{color:inherit;opacity:.55}
+#vals label:focus-within{outline:3px solid #fff}
+#finalnote{margin:0;padding:12px 18px;background:var(--tile);border-radius:8px;display:flex;align-items:center;font-size:clamp(16px,1.7vw,19px)}
+
+/* Студия: стена из плиток игрового табло, луч прожектора, тумбы стоят на полу */
+main{flex:1 0 auto;position:relative;display:flex;flex-direction:column;padding:34px var(--gr) 0 var(--gl);overflow-x:clip;scrollbar-width:none;overscroll-behavior:contain;
+background:linear-gradient(var(--blue) 3px,#0000 3px) 0 0/100% 76px,linear-gradient(90deg,var(--blue) 3px,#0000 3px) 50% 0/152px 100%,linear-gradient(#2130d0,#1723ab)}
+main::-webkit-scrollbar{display:none}
+#beam{position:absolute;left:0;top:0;pointer-events:none;opacity:0;will-change:transform;
+transition:transform .8s var(--out),width .8s var(--out),height .8s var(--out),opacity .5s}
+#beam::before,#beam::after{content:"";position:absolute;inset:0;background:linear-gradient(#ffffff4a,#ffffff1c);clip-path:polygon(42% 0,58% 0,88% 100%,12% 100%)}
+#beam::before{clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);opacity:.5}
+#pods{position:relative;z-index:1;margin:auto auto 0;display:flex;flex-wrap:wrap;justify-content:center;gap:34px clamp(10px,1.6vw,22px);width:100%;max-width:1500px}
+.pod{flex:1 1 142px;max-width:290px;container-type:inline-size;position:relative;display:flex;flex-direction:column;transform-origin:50% 100%}
+.pod.gone{position:absolute;pointer-events:none}
+.face{position:relative;z-index:1;width:min(64cqi,168px,24vh);aspect-ratio:1;margin:0 auto -26px;padding:0;border-radius:50%;border:6px solid #fff;background:var(--soft);min-height:0;
+transition:scale .4s var(--spring),border-color .45s}
+.turn .face{border-color:var(--yel)}
+.face::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:5px solid var(--yel);opacity:0;pointer-events:none}
+.turn .face::before{animation:ring 2.6s var(--out) infinite}
+@keyframes ring{0%{opacity:.9;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.28)}}
+.pic{width:100%;height:100%;border-radius:50%;overflow:hidden;display:block;background:var(--soft)}
+.pic img,.pic svg{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.eyes{transform-box:fill-box;transform-origin:center}
+.crown{position:absolute;width:42%;left:29%;top:-24%;opacity:0;transform:translateY(-70%) rotate(-24deg) scale(.5);pointer-events:none;transition:transform .55s var(--spring),opacity .3s}
+.lead .crown{opacity:1;transform:none}
+.box{flex:1;position:relative;overflow:hidden;background:linear-gradient(#fff 55%,#eceeff);color:var(--ink);border-radius:16px 16px 0 0;padding:34px 12px 22px;text-align:center;display:flex;flex-direction:column}
+.box::before,.box::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:#c9cefa}
+.box::after{background:var(--yel);transform:scaleX(0);transition:transform .6s var(--out)}
+.turn .box::after{transform:none}
+.name{font-weight:600;font-size:19px;line-height:1.2;overflow-wrap:anywhere}
+.row{display:grid;align-items:center;margin:5px 0 9px}
+.row>*{grid-area:1/1;transition:opacity .3s,visibility .3s,scale .4s var(--spring),color .22s}
+.give{justify-self:center;padding:0 12px;font-size:14px;color:#4a539c}
+.give::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--yel);box-shadow:0 0 0 2px var(--ink);margin-right:-10px;scale:0;transition:scale .4s var(--spring),margin .4s var(--out)}
+.give[aria-pressed=true]{color:var(--ink);font-weight:600}
+.give[aria-pressed=true]::before{scale:1;margin-right:8px}
+.bet{display:flex;align-items:center;gap:8px;font-size:15px;text-align:left}
+.bet input{flex:1;height:44px;border:2px solid #b9bff2;border-radius:10px;padding:0 8px;font-size:16px;font-weight:600;background:#fff;outline-color:var(--blue)}
+.score{--n:3;font:800 min(46px,20cqi,calc((100cqi - 24px)/(var(--n)*.8)))/1.1 var(--num);margin:auto 0 14px;white-space:nowrap;transition:color .3s}
+.neg{color:var(--red)}
+.pm{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pm button{min-height:56px;padding:0 4px;font:600 clamp(14px,7.4cqi,19px)/1 var(--num);white-space:nowrap}
+@container(max-width:204px){.pm{grid-template-columns:1fr}.pm button{min-height:50px;font-size:17px}.ok{order:-1}}
+.no{background:#dfe2ff;color:#c01526}
+.ok{background:var(--blue);color:#fff}
+.pop{position:absolute;z-index:5;left:0;right:0;top:30%;text-align:center;pointer-events:none;font:800 min(30px,15cqi)/1 var(--num);color:var(--ink)}
+.pop span{display:inline-block;background:var(--yel);padding:10px 14px;border-radius:10px;white-space:nowrap}
+.pop.bad span{background:var(--red);color:#fff}
+.free{cursor:pointer}
+.free .face{border:4px dashed #aab2ff;background:#3a4af2;color:#fff;display:grid;place-items:center}
+.free .face svg{width:40%}
+.free .box{background:#3a4af2;color:#fff;min-height:150px;justify-content:center;transition:background-color .22s}
+.free .box::before,.free .box::after{display:none}
+#fx{position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden;contain:strict}
+#fx i{position:absolute;left:0;top:0;will-change:transform}
+
+footer{background:var(--deep);padding:16px var(--gr) calc(18px + env(safe-area-inset-bottom,0px)*.6) var(--gl)}
+#log{list-style:none;margin:0;padding:0;display:flex;gap:8px 22px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+#log::-webkit-scrollbar{display:none}
+#log li{flex:none}#log b{font-weight:600}
+#log .p{color:var(--yel)}#log .m{color:#ffb3b9}
+#keys{margin:8px 0 0;font-size:14px;color:#c5caff}
+@media(hover:none){#keys{display:none}}
+@media(hover:hover){
+header button:not(:disabled):hover{background:var(--deep)}
+#vals button:hover{background:var(--deep)}
+.give:hover{color:var(--ink)}
+.no:not(:disabled):hover{background:#ffdfe2}.ok:not(:disabled):hover{background:var(--deep)}
+.free:hover .box,.free:hover .face{background:#4e5dff}}
+
+/* Экран для зрителей: только игроки и счёт */
+.show #desk,.show footer,.show .pm,.show .row,.show .free,.show .acts button:not(#show){display:none}
+.show .pod{max-width:380px}
+.show .face{width:min(72cqi,270px,38vh);pointer-events:none}
+.show .name{font-size:clamp(19px,11cqi,34px);margin-bottom:18px}
+.show .score{font-size:min(66px,22cqi,calc((100cqi - 24px)/(var(--n)*.8)));margin-bottom:8vh}
+
+/* Окно игрока. --vh/--vt — видимая часть экрана без клавиатуры */
+dialog{position:fixed;inset:auto;left:50%;top:calc(var(--vt,0px) + var(--vh,100dvh)/2);margin:0;border:0;border-radius:20px;padding:22px;width:min(460px,calc(100vw - 24px));max-height:calc(var(--vh,100dvh) - 20px);overflow:auto;background:#fff;color:var(--ink);
+opacity:0;transform:translate(-50%,-44%) scale(.94);transition:opacity .2s,transform .22s ease-in,top .3s var(--out)}
+dialog.in{opacity:1;transform:translate(-50%,-50%);transition:opacity .2s,transform .5s var(--spring),top .3s var(--out)}
+dialog::backdrop{background:#0b1160cc;opacity:0;transition:opacity .25s}
+dialog.in::backdrop{opacity:1}
+dialog h2{margin:0 0 14px;font:800 22px/1.15 var(--num)}
+.up{display:flex;gap:16px;align-items:center;margin-bottom:16px}
+#prev{flex:none;width:112px;height:112px}
+.up>div:last-child{flex:1}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 16px;border-radius:10px;background:var(--soft);color:var(--ink);font-weight:600;cursor:pointer;transition:scale .4s var(--spring),background-color .2s}
+.btn:active{scale:.95;background:#d6daff}
+label.btn{width:100%}
+#file:focus-visible+.btn{outline:3px solid var(--blue)}
+dialog :focus-visible{outline-color:var(--blue)}
+#zoo{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin-bottom:16px}
+#zoo button{padding:0;min-height:0;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 0 #fff,0 0 0 0 var(--blue);transition:box-shadow .25s,scale .4s var(--spring)}
+#zoo [aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--blue)}
+.fld{display:block;font-size:14px;font-weight:500;margin-bottom:12px}
+.fld input{display:block;width:100%;height:46px;margin-top:4px;padding:0 12px;border:2px solid #b9bff2;border-radius:10px;font-size:17px;font-weight:400;background:#fff}
+.end{display:flex;flex-wrap:wrap;gap:8px}
+.go{background:var(--blue);color:#fff;flex:1}.go:active{background:var(--deep)}
+#del{color:var(--red)}
+#err{color:var(--red);margin:0 0 12px}
+@media(max-width:460px){#zoo{grid-template-columns:repeat(4,minmax(0,64px));justify-content:space-between}#prev{width:92px;height:92px}}
+
+#toast{position:fixed;z-index:15;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,140%);opacity:0;visibility:hidden;display:flex;align-items:center;gap:8px;background:#fff;color:var(--ink);padding:6px 8px 6px 18px;border-radius:12px;box-shadow:0 8px 30px #0006;width:max-content;max-width:calc(100vw - 24px);
+transition:transform .35s ease-in,opacity .3s,visibility .35s}
+#toast.in{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .55s var(--spring),opacity .2s}
+#toast button{font-weight:600;color:var(--blue);padding:0 12px}
+
+/* Планшет и компьютер: шапка и пол закреплены, прокручивается только сцена */
+@media(min-width:621px) and (min-height:560px){html,body{height:100%;overflow:hidden}main{flex:1 1 0;overflow-y:auto}}
+@media(max-width:620px) and (min-height:600px){#desk{position:sticky;top:var(--st);z-index:3}body::before{content:"";position:fixed;z-index:4;inset:0 0 auto;height:var(--st);background:var(--blue)}}
+@media(min-width:621px) and (max-width:900px){.pod{max-width:200px}.show .pod{max-width:300px}}
+@media(max-width:620px){
+.acts{width:100%}.acts button{flex:1 1 40%;padding:0 6px;font-size:15px}
+#rounds{justify-self:stretch}#rounds button{flex:1;padding:0 6px}
+#vals{grid-template-columns:repeat(5,minmax(0,1fr))}#vals label{grid-column:1/-1;height:60px}
+.pod{flex:0 1 calc(50% - 5px)}
+.show .pod{flex-basis:calc(50% - 5px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01s!important;animation:none!important}dialog::backdrop{transition-duration:.01s}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Своя игра</h1>
+  <div class="acts">
+    <button id="add" hidden>Добавить игрока</button>
+    <button id="undo">Отменить</button>
+    <button id="show" aria-pressed="false">Для зрителей</button>
+    <button id="reset">Новая игра</button>
+  </div>
+</header>
+<section id="desk" aria-label="Стоимость вопроса">
+  <div id="rounds" class="track"><div class="glider"></div></div>
+  <div id="swap">
+    <div id="vals" class="track"><div class="glider"></div>
+      <label id="clabel"><span>Своя сумма</span><input id="custom" type="number" min="1" inputmode="numeric" placeholder="Аукцион"></label></div>
+    <p id="finalnote" class="off">Впишите ставку каждого игрока на его тумбе, затем отметьте верные и неверные ответы.</p>
+  </div>
+</section>
+<main id="stage"><div id="beam"></div><div id="pods"></div></main>
+<footer>
+  <ol id="log" aria-label="Последние начисления"></ol>
+  <p id="keys">Клавиши: 1–9 — верный ответ игрока, Shift + 1–9 — неверный, ← → — стоимость, Ctrl + Z — отмена</p>
+</footer>
+
+<dialog id="dlg" aria-labelledby="dt">
+  <form id="form" novalidate>
+    <h2 id="dt">Новый игрок</h2>
+    <div class="up">
+      <div id="prev" class="pic"></div>
+      <div><label class="fld">Имя<input id="pname" maxlength="24" autocomplete="off" autocorrect="off" enterkeyhint="done"></label>
+      <input type="file" id="file" accept="image/*"><label class="btn" for="file">Выбрать фото</label></div>
+    </div>
+    <p id="err" role="alert" hidden></p>
+    <div id="zoo" aria-label="Рисованные аватарки"></div>
+    <label class="fld" id="sw">Счёт<input id="pscore" type="text" autocomplete="off"></label>
+    <div class="end">
+      <button type="button" class="btn" id="del">Удалить</button>
+      <button type="button" class="btn" id="cancel">Закрыть</button>
+      <button type="submit" class="btn go" id="save">Добавить</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast" role="status"><span></span><button>Вернуть</button></div>
+<div id="fx" aria-hidden="true"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const KEY = 'svoya-igra-1';
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
+const fmt = n => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('ru-RU');
+const sgn = n => (n > 0 ? '+' : '') + fmt(n);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/* ---------- рисованные аватарки ---------- */
+const eyes = (x, y, r = 5, c = '#1b1b3a') => '<g class="eyes">' + [50 - x, 50 + x].map(q => `<circle cx="${q}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${q + r * .35}" cy="${y - r * .35}" r="${r * .32}" fill="#fff"/>`).join('') + '</g>';
+const two = f => f + `<g transform="matrix(-1 0 0 1 100 0)">${f}</g>`;
+const smile = (y, w = 7) => `<path d="M${50 - w} ${y}q${w / 2} 6 ${w} 0q${w / 2} 6 ${w} 0" fill="none" stroke="#1b1b3a" stroke-width="2.5" stroke-linecap="round"/>`;
+const ZOO = {
+  cat: ['Кот', '#ff8fb1', two('<path d="M20 52L22 16L48 32Z" fill="#4b4f6b"/><path d="M26 38L27 25L38 32Z" fill="#ffb7c9"/>') + '<ellipse cx="50" cy="60" rx="33" ry="29" fill="#5b607f"/><ellipse cx="50" cy="71" rx="16" ry="12" fill="#e8e9f5"/><path d="M45 63h10l-5 6z" fill="#ff8fb1"/>' + smile(71) + eyes(15, 54, 6)],
+  fox: ['Лиса', '#7fe0d0', two('<path d="M17 50L18 12L46 32Z" fill="#e8591c"/><path d="M23 34L24 22L35 31Z" fill="#47210f"/>') + '<path d="M13 44Q50 14 87 44Q82 74 50 92Q18 74 13 44Z" fill="#f8752f"/>' + two('<path d="M13 45Q40 52 50 92Q20 76 13 45Z" fill="#fff"/>') + '<ellipse cx="50" cy="84" rx="7" ry="5.5" fill="#1b1b3a"/>' + eyes(15, 54)],
+  owl: ['Сова', '#ffd166', two('<path d="M20 40L22 12L48 26Z" fill="#6b4430"/>') + '<ellipse cx="50" cy="58" rx="34" ry="37" fill="#8a5a3f"/>' + two('<circle cx="34" cy="50" r="17" fill="#fff1da"/>') + '<path d="M43 60h14l-7 13z" fill="#ff9f1c"/>' + eyes(16, 50, 9) + '<path d="M36 82q7 6 14 0q7 6 14 0" fill="none" stroke="#6b4430" stroke-width="3"/>'],
+  bear: ['Медведь', '#9be564', two('<circle cx="24" cy="30" r="13" fill="#7a4a2b"/><circle cx="24" cy="30" r="6.5" fill="#d79c6b"/>') + '<ellipse cx="50" cy="57" rx="35" ry="32" fill="#96603a"/><ellipse cx="50" cy="70" rx="17" ry="13" fill="#f0cfa6"/><ellipse cx="50" cy="63" rx="7" ry="5" fill="#1b1b3a"/>' + smile(72) + eyes(16, 50)],
+  frog: ['Лягушка', '#b79cff', two('<circle cx="30" cy="34" r="16" fill="#3fae49"/><circle cx="30" cy="34" r="10" fill="#fff"/>') + '<ellipse cx="50" cy="63" rx="38" ry="27" fill="#53c95d"/><path d="M26 65q24 20 48 0" fill="none" stroke="#17581f" stroke-width="3.5" stroke-linecap="round"/>' + two('<circle cx="24" cy="60" r="5" fill="#ff9db0"/>') + eyes(20, 34, 6)],
+  pen: ['Пингвин', '#ffb088', '<ellipse cx="50" cy="58" rx="35" ry="38" fill="#24305e"/>' + two('<ellipse cx="38" cy="56" rx="16" ry="18" fill="#fff"/>') + '<ellipse cx="50" cy="76" rx="25" ry="20" fill="#fff"/><path d="M40 62q10-7 20 0l-10 11z" fill="#ffa21f"/>' + two('<circle cx="27" cy="67" r="4.5" fill="#ffc0c9"/>') + eyes(14, 52)],
+  hare: ['Заяц', '#6ec6ff', two('<path d="M30 48Q18 6 32 5Q46 6 44 44Z" fill="#f4f1fb"/><path d="M34 40Q27 15 33 14Q40 15 39 40Z" fill="#ffb3c7"/>') + '<ellipse cx="50" cy="64" rx="30" ry="28" fill="#fff"/><path d="M45 66h10l-5 6z" fill="#ff7d9c"/>' + smile(74) + two('<circle cx="29" cy="72" r="5" fill="#ffd3de"/>') + eyes(13, 58)],
+  pig: ['Поросёнок', '#ffe58a', two('<path d="M18 46L20 18L44 30Z" fill="#f0799a"/>') + '<ellipse cx="50" cy="58" rx="35" ry="32" fill="#ffa5bd"/><ellipse cx="50" cy="65" rx="15" ry="11" fill="#f0799a"/>' + two('<ellipse cx="44" cy="65" rx="3" ry="4.5" fill="#8e2f4c"/>') + '<path d="M42 81q8 5 16 0" fill="none" stroke="#8e2f4c" stroke-width="2.5" stroke-linecap="round"/>' + eyes(17, 49)]
+};
+const zoo = k => { const z = ZOO[k] || ZOO.cat; return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${z[1]}"/>${z[2]}</svg>`; };
+const CROWN = '<svg class="crown" viewBox="0 0 60 40" role="img" aria-label="Лидер"><path d="M4 36L1 9l15 11L30 2l14 18L59 9l-3 27z" fill="#ffdc1f" stroke="#10174f" stroke-width="3" stroke-linejoin="round"/></svg>';
+const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+
+/* ---------- состояние ---------- */
+const ROUNDS = [['1 раунд', 100], ['2 раунд', 200], ['3 раунд', 300], ['Финал', 0]];
+// pics хранит фото отдельно, чтобы история отмен не копировала картинки
+let S = { players: [], turn: null, round: 0, val: 100, custom: false, log: [], past: [], pics: {} };
+let draft = null, showing = false, saveFailed = false;
+
+const valid = d => d && Array.isArray(d.players) && Array.isArray(d.log) && Array.isArray(d.past) && d.pics;
+const load = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); return valid(d) ? d : null; } catch { return null; } };
+function save() {
+  const used = new Set([...S.players, ...S.past.flatMap(q => q.players)].map(p => p.pic));
+  for (const k in S.pics) if (!used.has(k)) delete S.pics[k];
+  try { localStorage.setItem(KEY, JSON.stringify(S)); saveFailed = false; }
+  catch { if (!saveFailed) toast('Не получается сохранить игру: не закрывайте её до конца'); saveFailed = true; }
+}
+const mark = () => { S.past.push(JSON.parse(JSON.stringify({ players: S.players, turn: S.turn, log: S.log }))); S.past = S.past.slice(-30); };
+const commit = () => { save(); render(); };
+function undo() {
+  const q = S.past.pop(); if (!q) return;
+  Object.assign(S, q); hideToast(); commit();
+}
+const amount = p => S.round === 3 ? (p.bet || 0) : S.val;
+function award(id, sign) {
+  const p = S.players.find(q => q.id === id), a = p && amount(p); if (!a) return;
+  mark();
+  p.score += sign * a;
+  if (sign > 0 && S.round < 3) S.turn = id;           // верно ответивший выбирает следующий вопрос
+  S.log = [{ k: Math.max(Date.now(), lastK + 1), id, name: p.name, d: sign * a }, ...S.log].slice(0, 30);
+  commit();
+}
+
+/* ---------- движение ---------- */
+// Двигаем только transform и opacity: их рисует видеокарта, и кадры не пропадают
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const SPRING = 'cubic-bezier(.34,1.5,.5,1)', OUT = 'cubic-bezier(.22,1,.36,1)';
+const move = (el, frames, o) => calm.matches ? null : el.animate(frames, { easing: OUT, ...o });
+const live = () => [...$('pods').children].filter(e => !e.classList.contains('gone'));
+
+function rise(el, delay = 0) {
+  el._mv = move(el, [{ opacity: 0, transform: 'translateY(70px) scale(.88)' }, { opacity: 1, transform: 'none' }], { duration: 620, delay, easing: SPRING, fill: 'backwards' });
+  move(el.querySelector('.face'), [{ transform: 'scale(.3)' }, { transform: 'none' }], { duration: 560, delay: delay + 110, easing: SPRING, fill: 'backwards' });
+}
+function sink(el) {
+  const box = { left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight };
+  return () => {
+    if (calm.matches) return el.remove();
+    for (const n of [el, ...el.querySelectorAll('[id]')]) n.removeAttribute('id');
+    el.classList.add('gone'); el.inert = true;
+    for (const k in box) el.style[k] = box[k] + 'px';
+    move(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(90px) scale(.86)' }], { duration: 320, easing: 'ease-in', fill: 'forwards' }).onfinish = () => el.remove();
+  };
+}
+// Запоминает места тумб, меняет раскладку и плавно ведёт каждую на новое место
+function relayout(change) {
+  const was = new Map(live().map(e => [e, e.getBoundingClientRect()]));
+  for (const e of was.keys()) e._mv?.cancel();
+  change();
+  let i = 0;
+  for (const e of live()) {
+    const a = was.get(e), b = e.getBoundingClientRect();
+    if (!a) { if (!e.classList.contains('free') || !was.size) rise(e, was.size ? 0 : i++ * 80); continue; }
+    if (!a.width || !b.width) continue;
+    const dx = a.left + a.width / 2 - b.left - b.width / 2, dy = a.bottom - b.bottom, s = a.width / b.width;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(s - 1) < .005) continue;
+    e._mv = move(e, [{ transform: `translate(${dx}px,${dy}px) scale(${s})` }, { transform: 'none' }], { duration: 620 });
+  }
+}
+function glide(box, target, jump) {
+  const g = box.querySelector('.glider'); if (!target?.offsetWidth) return;
+  if (jump || !g.offsetWidth) g.style.transition = 'none';
+  Object.assign(g.style, { width: target.offsetWidth + 'px', height: target.offsetHeight + 'px', transform: `translate(${target.offsetLeft}px,${target.offsetTop}px)` });
+  if (g.style.transition) { g.offsetWidth; g.style.transition = ''; }
+}
+function light(jump) {
+  const b = $('beam'), n = S.round < 3 && nodes.get(S.turn), el = n && n.el;
+  if (!el) { b.style.opacity = 0; return; }
+  const w = el.offsetWidth * 1.7, x = $('pods').offsetLeft + el.offsetLeft + el.offsetWidth / 2 - w / 2;
+  if (jump || +b.style.opacity === 0) b.style.transition = 'opacity .5s';
+  Object.assign(b.style, { width: w + 'px', height: $('pods').offsetTop + el.offsetTop + el.offsetHeight + 'px', transform: `translateX(${x}px)` });
+  b.offsetWidth; b.style.transition = ''; b.style.opacity = 1;
+}
+function count(n, to, jump) {
+  cancelAnimationFrame(n.raf);
+  const from = n.shown ?? to, put = v => { n.shown = v; n.score.textContent = fmt(v); n.score.classList.toggle('neg', v < 0); };
+  n.score.style.setProperty('--n', Math.max(3, fmt(from).length, fmt(to).length));
+  if (jump || from === to || calm.matches) return put(to);
+  const step = from % 10 || to % 10 ? 1 : 10, t0 = performance.now(), d = 750;
+  const tick = t => {
+    const k = Math.min(1, Math.max(0, (t - t0) / d));
+    put(k < 1 ? Math.round((from + (to - from) * (1 - (1 - k) ** 4)) / step) * step : to);
+    if (k < 1) n.raf = requestAnimationFrame(tick);
+  };
+  n.raf = requestAnimationFrame(tick);
+}
+function confetti(el) {
+  if (calm.matches) return;
+  const r = el.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2, H = innerHeight;
+  for (let i = 0; i < 30; i++) {
+    const c = document.createElement('i'), a = -Math.PI / 2 + (Math.random() - .5) * 2.3, v = 420 + Math.random() * 560, w = 7 + Math.random() * 8;
+    c.style.cssText = `width:${w}px;height:${w * (i % 3 ? .6 : 1)}px;background:${['#ffdc1f', '#fff', '#8f99ff', '#ff8fb1'][i % 4]};border-radius:${i % 5 ? 2 : 50}px`;
+    const spin = (Math.random() - .5) * 1400, T = 1.5 + Math.random() * .5, F = [];
+    for (let k = 0; k <= 14; k++) { // траектория: рывок, сопротивление воздуха и падение
+      const t = k / 14 * T, drag = (1 - Math.exp(-1.9 * t)) / 1.9;
+      F.push({ transform: `translate(${x0 + Math.cos(a) * v * drag}px,${Math.min(H + 30, y0 + Math.sin(a) * v * drag + 330 * t * t)}px) rotate(${spin * t / T}deg) rotateX(${spin * 1.4 * t / T}deg)`, opacity: k > 11 ? (14 - k) / 3 : 1 });
+    }
+    $('fx').append(c);
+    c.animate(F, { duration: T * 1000 }).onfinish = () => c.remove();
+  }
+}
+function react(n, d) {
+  const el = document.createElement('div');
+  el.className = 'pop' + (d < 0 ? ' bad' : ''); el.innerHTML = `<span>${sgn(d)}</span>`;
+  n.el.append(el);
+  const a = move(el, [
+    { opacity: 0, transform: 'translateY(34px) scale(.5)', easing: SPRING }, { opacity: 1, transform: 'none', offset: .3, easing: 'linear' },
+    { opacity: 1, transform: 'none', offset: .68, easing: 'ease-in' }, { opacity: 0, transform: `translateY(${d > 0 ? -44 : 44}px) scale(.9)` }], { duration: 1250, easing: 'linear' });
+  a ? a.onfinish = () => el.remove() : setTimeout(() => el.remove(), 900);
+  const face = n.el.querySelector('.face');
+  if (d > 0) {
+    confetti(face);
+    move(face, [{ transform: 'none' }, { transform: 'translateY(3%) scale(1.07,.92)', offset: .12 }, { transform: 'translateY(-22%) scale(.97,1.05)', offset: .38 }, { transform: 'translateY(2%) scale(1.06,.94)', offset: .62 }, { transform: 'translateY(-6%)', offset: .8 }, { transform: 'none' }], { duration: 780, easing: 'ease-in-out' });
+  } else
+    move(face, [0, -9, 8, -6, 4, -2, 0].map(x => ({ transform: `translateX(${x}px) rotate(${x * .6}deg)` })), { duration: 520, easing: 'ease-in-out' });
+}
+// Корона перелетает по дуге к новому лидеру
+function crown(from, to) {
+  const A = from.el.querySelector('.face').getBoundingClientRect(), fb = to.el.querySelector('.face'), B = fb.getBoundingClientRect();
+  const dx = A.left + A.width / 2 - B.left - B.width / 2, dy = A.top - B.top, c = fb.querySelector('.crown'), F = [];
+  for (let k = 0; k <= 12; k++) { const t = k / 12; F.push({ opacity: 1, transform: `translate(${dx * (1 - t)}px,${dy * (1 - t) - 260 * t * (1 - t)}px) rotate(${Math.sin(t * Math.PI) * (dx > 0 ? -22 : 22)}deg)` }); }
+  to.el.style.zIndex = 6; // тумбы — отдельные слои, поднимаем всю
+  const a = move(c, F, { duration: 850, easing: 'cubic-bezier(.45,.05,.3,1)' });
+  a ? a.onfinish = a.oncancel = () => to.el.style.zIndex = '' : to.el.style.zIndex = '';
+}
+setInterval(() => { // звери иногда моргают
+  if (document.hidden || calm.matches) return;
+  const e = $('pods').querySelectorAll('.eyes'), g = e[Math.random() * e.length | 0];
+  g?.animate({ transform: ['scaleY(1)', 'scaleY(.08)', 'scaleY(1)'] }, { duration: 190 });
+}, 1700);
+
+/* ---------- отрисовка ---------- */
+const nodes = new Map();                               // тумбы живут постоянно, меняется только их содержимое
+let lastK = 0, leaders = [], shownRound = null, shownLog = null;
+const pic = p => S.pics[p.pic] ? `<img src="${esc(S.pics[p.pic])}" alt="">` : zoo(p.pic);
+const press = (b, on) => b.setAttribute('aria-pressed', !!on);
+
+$('rounds').insertAdjacentHTML('beforeend', ROUNDS.map(([n], i) => `<button id="r${i}" data-r="${i}"><span>${n}</span></button>`).join(''));
+$('clabel').insertAdjacentHTML('beforebegin', [1, 2, 3, 4, 5].map(k => `<button id="v${k}" data-k="${k}"><span class="n"></span></button>`).join(''));
+
+function makePod(id) {
+  const el = document.createElement('article'), i = esc(id);
+  el.className = 'pod'; el.id = 'pod-' + id;
+  el.innerHTML = `<button class="face" id="f-${i}" data-edit="${i}"><span class="pic"></span>${CROWN}</button>
+    <div class="box"><div class="name"></div>
+    <div class="row"><button class="give" id="t-${i}" data-turn="${i}"></button><label class="bet off">Ставка<input id="b-${i}" data-bet="${i}" type="number" min="1" inputmode="numeric" enterkeyhint="done"></label></div>
+    <div class="score"></div>
+    <div class="pm"><button class="no" id="n-${i}" data-no="${i}"></button><button class="ok" id="y-${i}" data-ok="${i}"></button></div></div>`;
+  const q = s => el.querySelector(s);
+  return { el, face: q('.face'), pic: q('.pic'), name: q('.name'), give: q('.give'), betw: q('.bet'), bet: q('.bet input'), score: q('.score'), no: q('.no'), ok: q('.ok') };
+}
+function makeFree(i) {
+  const el = document.createElement('article');
+  el.className = 'pod free'; el.dataset.add = '';
+  el.innerHTML = `<button class="face" id="add${i}" aria-label="Добавить игрока">${PLUS}</button><div class="box">Добавить игрока</div>`;
+  return { el };
+}
+function fillPod(n, p) {
+  const fin = S.round === 3, t = !fin && S.turn === p.id;
+  n.name.textContent = p.name;
+  n.face.setAttribute('aria-label', 'Изменить: ' + p.name);
+  if (n.key !== p.pic) {
+    const swap = n.key !== undefined; n.key = p.pic; n.pic.innerHTML = pic(p);
+    if (swap) move(n.pic, [{ transform: 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: SPRING });
+  }
+  n.el.classList.toggle('turn', t);
+  press(n.give, t); n.give.textContent = t ? 'Выбирает' : 'Передать ход';
+  n.give.classList.toggle('off', fin); n.betw.classList.toggle('off', !fin);
+  if (document.activeElement !== n.bet) n.bet.value = p.bet || '';
+  n.no.setAttribute('aria-label', p.name + ': неверно'); n.ok.setAttribute('aria-label', p.name + ': верно');
+  count(n, p.score);
+}
+// подписи на кнопках начисления
+function relabel() {
+  for (const p of S.players) {
+    const n = nodes.get(p.id), a = amount(p);
+    for (const [b, s] of [[n.no, '−'], [n.ok, '+']]) { b.textContent = s + (a ? fmt(a) : ''); b.disabled = !a; }
+  }
+}
+function paintVals(jump) {
+  const fin = S.round === 3, base = ROUNDS[S.round][1];
+  $('vals').classList.toggle('off', fin); $('vals').inert = fin; $('finalnote').classList.toggle('off', !fin);
+  document.querySelectorAll('#rounds button').forEach((b, i) => press(b, i === S.round));
+  glide($('rounds'), $('r' + S.round), jump);
+  if (fin) return;
+  const roll = shownRound !== null && shownRound !== S.round;
+  shownRound = S.round;
+  let on = $('clabel');
+  document.querySelectorAll('#vals button').forEach((b, i) => {
+    const v = base * (i + 1), s = b.firstChild, sel = !S.custom && S.val === v;
+    if (roll && !calm.matches && s.textContent !== fmt(v)) { // цифры прокручиваются, как на табло
+      const old = s.cloneNode(true); old.classList.add('ghost'); old.style.left = s.offsetLeft + 'px'; old.style.top = s.offsetTop + 'px';
+      b.append(old);
+      const o = { duration: 420, delay: i * 45, fill: 'both' };
+      old.animate({ transform: ['none', 'translateY(-160%)'], opacity: [1, 0] }, { ...o, easing: 'ease-in', duration: 220 }).onfinish = () => old.remove();
+      s.animate({ transform: ['translateY(160%)', 'none'], opacity: [0, 1] }, { ...o, easing: OUT, delay: i * 45 + 130 });
+    }
+    s.textContent = fmt(v); press(b, sel); if (sel) on = b;
+  });
+  $('clabel').classList.toggle('on', S.custom);
+  if (document.activeElement !== $('custom')) $('custom').value = S.custom ? S.val : '';
+  glide($('vals'), on, jump);
+}
+function render(jump) {
+  $('show').textContent = showing ? 'Вернуться к панели' : 'Для зрителей';
+  press($('show'), showing);
+  $('undo').disabled = !S.past.length;
+  $('add').hidden = S.players.length < 3; // дальше тумба-заглушка только отнимала бы место у игроков
+  $('reset').disabled = !S.players.some(p => p.score) && !S.log.length;
+  paintVals(jump);
+
+  const want = [...S.players.map(p => p.id), ...[0, 1, 2].slice(S.players.length).map(i => 'free-' + i)];
+  const leave = [...nodes].filter(([k]) => !want.includes(k)).map(([k, n]) => { nodes.delete(k); return k.startsWith('free-') ? () => n.el.remove() : sink(n.el); });
+  relayout(() => {
+    document.body.classList.toggle('show', showing);
+    leave.forEach(f => f());
+    let at = live()[0] || null;
+    want.forEach((k, i) => {
+      if (!nodes.has(k)) nodes.set(k, k.startsWith('free-') ? makeFree(i) : makePod(k));
+      const { el } = nodes.get(k);
+      if (el === at) { do at = at.nextElementSibling; while (at?.classList.contains('gone')); }
+      else $('pods').insertBefore(el, at);
+    });
+    S.players.forEach(p => fillPod(nodes.get(p.id), p));
+    relabel();
+  });
+
+  const top = Math.max(0, ...S.players.map(p => p.score)), now = S.players.filter(p => top && p.score === top).map(p => p.id);
+  for (const p of S.players) nodes.get(p.id).el.classList.toggle('lead', now.includes(p.id));
+  if (now.length === 1 && leaders.length === 1 && now[0] !== leaders[0] && nodes.has(leaders[0])) crown(nodes.get(leaders[0]), nodes.get(now[0]));
+  leaders = now;
+  light(jump);
+
+  const sig = JSON.stringify(S.log), l = S.log[0], fresh = l?.k > lastK;
+  if (sig !== shownLog) {
+    shownLog = sig;
+    $('log').innerHTML = S.log.map(l => `<li>${esc(l.name)} <b class="${l.d > 0 ? 'p' : 'm'}">${sgn(l.d)}</b></li>`).join('') || '<li>Здесь появятся начисления</li>';
+    if (fresh && !jump) { const li = [...$('log').children], w = li[0].offsetWidth + 22; $('log').scrollLeft = 0; li.forEach((e, i) => move(e, [{ transform: `translateX(${-w}px)`, opacity: i ? 1 : 0 }, { transform: 'none', opacity: 1 }], { duration: 480 })); }
+  }
+  if (fresh) { lastK = l.k; if (!jump && nodes.has(l.id)) react(nodes.get(l.id), l.d); }
+}
+let tt;
+const hideToast = () => $('toast').classList.remove('in');
+function toast(text, back) {
+  $('toast').firstChild.textContent = text; $('toast').lastChild.hidden = !back; $('toast').classList.add('in');
+  clearTimeout(tt); tt = setTimeout(hideToast, 7000);
+}
+
+/* ---------- окно игрока ---------- */
+let closing = false;
+$('zoo').innerHTML = Object.keys(ZOO).map(k => `<button type="button" class="pic" id="z-${k}" data-z="${k}" aria-label="${ZOO[k][0]}">${zoo(k)}</button>`).join('');
+function drawDraft(pop) {
+  $('prev').innerHTML = draft.src ? `<img src="${esc(draft.src)}" alt="">` : zoo(draft.pic);
+  if (pop) move($('prev'), [{ transform: 'scale(.72)' }, { transform: 'none' }], { duration: 460, easing: SPRING });
+  for (const b of $('zoo').children) press(b, !draft.src && draft.pic === b.dataset.z);
+}
+// держим окно по центру видимой части экрана, когда выезжает клавиатура
+function seat() {
+  const v = window.visualViewport; if (!v) return;
+  $('dlg').style.setProperty('--vh', v.height + 'px'); $('dlg').style.setProperty('--vt', v.offsetTop + 'px');
+}
+visualViewport?.addEventListener('resize', seat); visualViewport?.addEventListener('scroll', seat);
+function openDlg(id, saved) {
+  if (closing) return;
+  const p = S.players.find(q => q.id === id);
+  const taken = new Set(S.players.map(q => q.pic));
+  draft = saved || { id: p?.id, name: p?.name || '', score: p ? String(p.score) : '', pic: p?.pic || Object.keys(ZOO).find(k => !taken.has(k)) || 'cat', src: p ? S.pics[p.pic] : null };
+  $('dt').textContent = p ? 'Игрок' : 'Новый игрок';
+  $('save').textContent = p ? 'Сохранить' : 'Добавить';
+  $('sw').hidden = $('del').hidden = !p;
+  $('pname').value = draft.name; $('pscore').value = draft.score;
+  $('err').hidden = true;
+  drawDraft(); seat();
+  const d = $('dlg');
+  if (!d.open) d.showModal();
+  d.scrollTop = 0; d.offsetWidth; d.classList.add('in');
+  p ? document.activeElement?.blur() : $('pname').focus({ preventScroll: true });
+}
+function closeDlg() {
+  if (closing) return;
+  closing = true; document.activeElement?.blur(); $('dlg').classList.remove('in');
+  setTimeout(() => { $('dlg').close(); draft = null; closing = false; }, calm.matches ? 0 : 230);
+}
+$('dlg').oncancel = e => { e.preventDefault(); closeDlg(); };
+const fail = t => { $('err').textContent = t; $('err').hidden = false; };
+function takeFile(f) {
+  if (!f || !draft) return;
+  const mine = draft, url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => {
+    URL.revokeObjectURL(url);
+    const n = 540, c = document.createElement('canvas'), w = im.naturalWidth, h = im.naturalHeight, s = Math.min(w, h);
+    c.width = c.height = n;
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, n, n);
+    x.drawImage(im, (w - s) / 2, (h - s) * .25, s, s, 0, 0, n, n); // на портретах лицо обычно выше середины
+    mine.src = c.toDataURL('image/jpeg', .85); mine.fresh = true;
+    if (draft === mine) { $('err').hidden = true; drawDraft(true); }
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); fail('Не получилось открыть картинку. Попробуйте JPG или PNG.'); };
+  im.src = url;
+}
+$('file').onchange = e => { takeFile(e.target.files[0]); e.target.value = ''; };
+$('dlg').ondragover = e => e.preventDefault();
+$('dlg').ondrop = e => { e.preventDefault(); takeFile(e.dataTransfer.files[0]); };
+addEventListener('paste', e => { const f = [...e.clipboardData.files].find(q => q.type.startsWith('image/')); if (f && $('dlg').open) { e.preventDefault(); takeFile(f); } });
+$('zoo').onclick = e => { const b = e.target.closest('[data-z]'); if (b) { draft.pic = b.dataset.z; draft.src = null; drawDraft(true); } };
+$('pname').oninput = e => draft.name = e.target.value;
+$('pscore').oninput = e => draft.score = e.target.value;
+$('cancel').onclick = closeDlg;
+$('form').onsubmit = e => {
+  e.preventDefault(); if (closing) return;
+  const name = draft.name.trim() || `Игрок ${S.players.length + 1}`;
+  const score = draft.id ? Number(draft.score.replace(/[\s\u00a0]/g, '').replace(/[−–]/g, '-') || 0) : 0;
+  if (!Number.isSafeInteger(score)) return fail('Счёт должен быть целым числом, например 1200 или −300.');
+  mark();
+  let k = draft.pic;
+  if (draft.src && draft.fresh) { k = 'photo-' + uid(); S.pics[k] = draft.src; }
+  const p = S.players.find(q => q.id === draft.id);
+  if (p) Object.assign(p, { name, score, pic: k });
+  else S.players.push({ id: uid(), name, score: 0, pic: k });
+  closeDlg(); commit();
+};
+$('del').onclick = () => {
+  if (closing) return;
+  const p = S.players.find(q => q.id === draft.id); mark();
+  S.players = S.players.filter(q => q !== p); if (S.turn === p.id) S.turn = null;
+  closeDlg(); commit(); toast(`${p.name} больше не в игре`, true);
+};
+
+/* ---------- управление ---------- */
+$('pods').onclick = e => {
+  const b = e.target.closest('[data-edit],[data-turn],[data-ok],[data-no],[data-add]'); if (!b) return;
+  const d = b.dataset;
+  if ('add' in d) openDlg();
+  else if (d.edit) { if (!showing) openDlg(d.edit); }
+  else if (d.turn) { S.turn = S.turn === d.turn ? null : d.turn; commit(); }
+  else award(d.ok || d.no, d.ok ? 1 : -1);
+};
+$('pods').oninput = e => {
+  const p = S.players.find(q => q.id === e.target.dataset.bet);
+  if (p) { p.bet = Math.abs(Math.trunc(+e.target.value)) || 0; relabel(); save(); }
+};
+$('rounds').onclick = e => {
+  const r = e.target.closest('[data-r]')?.dataset.r; if (r === undefined) return;
+  // сохраняем место в столбце: 300 в первом раунде становится 600 во втором
+  const base = ROUNDS[S.round][1], k = !S.custom && base ? S.val / base : 1;
+  S.round = +r; S.custom = false; S.val = ROUNDS[S.round][1] * k; commit();
+};
+$('vals').onclick = e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) { S.val = k * ROUNDS[S.round][1]; S.custom = false; commit(); } };
+$('custom').oninput = e => {
+  const v = Math.abs(Math.trunc(+e.target.value)) || 0;
+  S.custom = v > 0; S.val = v || ROUNDS[S.round][1];
+  paintVals(); relabel(); save();
+};
+// «Готово» на клавиатуре просто убирает её
+addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.type === 'number') e.target.blur(); });
+$('add').onclick = () => openDlg();
+$('undo').onclick = undo;
+$('toast').lastChild.onclick = undo;
+$('reset').onclick = () => {
+  mark();
+  S.players.forEach(p => { p.score = 0; p.bet = 0; });
+  Object.assign(S, { turn: null, log: [], round: 0, val: 100, custom: false });
+  commit(); toast('Счёт обнулён, игроки остались', true);
+};
+let turning = false;
+$('show').onclick = async () => {
+  if (turning) return;
+  turning = true;
+  const on = !showing, parts = [$('desk'), document.querySelector('footer')];
+  if (on) document.documentElement.requestFullscreen?.().catch(() => {});
+  else if (document.fullscreenElement) document.exitFullscreen();
+  const out = on ? parts.map(e => move(e, { opacity: [1, 0] }, { duration: 170, fill: 'forwards' })).filter(Boolean) : [];
+  await Promise.all(out.map(a => a.finished));
+  showing = on; render(); out.forEach(a => a.cancel());
+  if (!on) { parts.forEach(e => move(e, { opacity: [0, 1] }, { duration: 450 })); paintVals(true); }
+  turning = false;
+};
+addEventListener('keydown', e => {
+  if ($('dlg').open || /INPUT/.test(e.target.tagName)) return;
+  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); return undo(); }
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+  if (n) { const p = S.players[n[1] - 1]; if (p) award(p.id, e.shiftKey ? -1 : 1); }
+  else if (/^Arrow(Left|Right)$/.test(e.code) && S.round < 3) {
+    const base = ROUNDS[S.round][1], k = S.custom ? 1 : S.val / base + (e.code === 'ArrowRight' ? 1 : -1);
+    S.custom = false; S.val = base * Math.min(5, Math.max(1, k)); commit();
+  }
+});
+// вторая вкладка (например, на телевизоре) показывает тот же счёт
+addEventListener('storage', e => { if (e.key === KEY) { const d = load(); if (d) { S = d; render(); } } });
+// после клавиатуры iOS иногда оставляет страницу сдвинутой
+addEventListener('focusout', () => setTimeout(() => { if (getComputedStyle(document.body).overflowY === 'hidden' && !/INPUT/.test(document.activeElement?.tagName)) scrollTo(0, 0); }, 60));
+// не даём планшету погаснуть посреди игры, если браузер это разрешает
+let lock;
+const awake = async () => { if (document.hidden || (lock && !lock.released)) return; try { lock = await navigator.wakeLock.request('screen'); } catch {} };
+addEventListener('pointerup', awake);
+document.addEventListener('visibilitychange', awake);
+document.addEventListener('touchstart', () => {}, { passive: true }); // включает :active в Safari
+
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ S, draft, showing }));
+const start = d => {
+  S = valid(d?.S) ? d.S : load() || S; showing = !!d?.showing;
+  lastK = S.log[0]?.k || 0;
+  render(true);
+  const fit = new ResizeObserver(() => { paintVals(true); light(true); });
+  fit.observe($('stage')); fit.observe($('desk'));
+  if (d?.draft) openDlg(d.draft.id, d.draft);
+};
+hot?.ready ? hot.ready(start) : start(hot?.data);
+}
+</script>
+</body>
+</html>
