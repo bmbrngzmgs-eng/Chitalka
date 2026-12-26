@@ -9,7 +9,12 @@ permissions:
 jobs:
   ios:
     name: iOS (IPA для Sideloadly)
-    runs-on: macos-15
+    # У GitHub бывает нехватка Mac: просим сразу несколько типов, релиз выкладывает первый собравший
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, macos-26, macos-14]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     defaults:
       run:
@@ -41,12 +46,14 @@ jobs:
           ls -la SvoyaIgra.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: SvoyaIgra-ipa
+          name: SvoyaIgra-ipa-${{ matrix.os }}
+          overwrite: true
           path: svoya-igra/SvoyaIgra.ipa
       - name: Выложить в релиз
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          gh release view "svoya-igra-${{ github.run_number }}" --repo "${{ github.repository }}" >/dev/null 2>&1 && exit 0
           gh release create "svoya-igra-${{ github.run_number }}" SvoyaIgra.ipa --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" --title "Своя игра, сборка ${{ github.run_number }}" \
             --notes "SvoyaIgra.ipa — для iPad/iPhone: установить через Sideloadly со своим Apple ID." --latest=false
