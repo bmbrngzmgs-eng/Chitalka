@@ -803,12 +803,15 @@ function openSum() {
   const row = []; top.forEach((p, i) => i % 2 ? row.unshift(p) : row.push(p));
   $('podium').style.setProperty('--n', Math.max(3, ...top.map(p => fmt(p.score).length)));
   $('podium').innerHTML = row.map(p => { const k = place(p); return `<article class="pod rank p${k}${k === 1 ? ' turn' : ''}" data-id="${esc(p.id)}"><div class="face"><span class="pic">${pic(p)}</span>${CROWN}</div>
-    <div class="box"><div class="name">${esc(p.name)}</div><div class="score"></div>${inner(p).join('')}<div class="step">${k}</div></div></article>`; }).join('');
+    <div class="box"><div class="txt"><div class="name">${esc(p.name)}</div><div class="score">0</div>${inner(p).join('')}</div><div class="step">${k}</div></div></article>`; }).join('');
   $('rest').innerHTML = rest.map(p => `<li><i>${place(p)}</i><span class="pic">${pic(p)}</span><div><div class="name">${esc(p.name)}</div>${inner(p).join('')}</div><div class="score${p.score < 0 ? ' neg' : ''}">${fmt(p.score)}</div></li>`).join('');
   summing = true; document.body.classList.add('sum');
   $('sum').style.setProperty('--fh', document.querySelector('footer').offsetHeight + 'px');
   for (const e of [document.querySelector('header'), $('desk'), $('stage')]) e.inert = true;
   $('sum').inert = false; $('sum').classList.remove('off'); $('res').scrollTop = 0;
+  // высоту ступени задаёт только место, а не то, у кого подпись длиннее
+  const txt = [...$('podium').querySelectorAll('.txt')], tall = Math.max(...txt.map(e => e.offsetHeight));
+  txt.forEach(e => e.style.minHeight = tall + 'px');
   say(line('drum'), '');
 
   let t = 450;
